@@ -1,0 +1,4 @@
+<template>
+  <UniverseBackground />
+  <NuxtPage />
+</template>
