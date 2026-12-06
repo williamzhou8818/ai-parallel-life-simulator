@@ -28,19 +28,19 @@
           </h4>
           <div class="flex flex-col gap-3">
             <NuxtLink
-              to="/terms"
+              to="/legal/terms"
               class="text-sm text-text-primary opacity-60 hover:text-accent-gold hover:opacity-100 transition-all duration-300"
             >
               利用規約 (Terms)
             </NuxtLink>
             <NuxtLink
-              to="/privacy"
+              to="/legal/privacy"
               class="text-sm text-text-primary opacity-60 hover:text-accent-gold hover:opacity-100 transition-all duration-300"
             >
               プライバシーポリシー (Privacy)
             </NuxtLink>
             <NuxtLink
-              to="/commercial-transaction"
+              to="/legal/commerce"
               class="text-sm text-text-primary opacity-60 hover:text-accent-gold hover:opacity-100 transition-all duration-300"
             >
               特定商取引法に基づく表記

@@ -1,8 +1,9 @@
 <template>
   <div class="flex flex-col min-h-screen">
     <UniverseBackground />
-
-    <main class="flex-1 w-full">
+    <!-- 顶部导航栏 -->
+    <AppHeader />
+    <main class="flex-1 w-full pt-24">
       <NuxtPage />
     </main>
 

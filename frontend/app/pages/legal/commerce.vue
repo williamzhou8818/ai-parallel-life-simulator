@@ -1,45 +1,61 @@
 <template>
-  <div class="max-w-3xl mx-auto px-4 py-16 prose prose-invert">
-    <h1 class="font-serif-jp text-3xl text-accent-gold mb-8">
+  <div
+    class="min-h-screen pt-32 pb-20 px-4 max-w-3xl mx-auto text-text-primary"
+  >
+    <h1
+      class="text-3xl font-serif-jp font-bold text-accent-gold mb-8 border-b border-white/10 pb-4"
+    >
       特定商取引法に基づく表記
     </h1>
-    <div class="space-y-4 text-text-primary opacity-80 leading-relaxed">
-      <table class="w-full border-collapse border border-white/10">
-        <tbody>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold w-1/3 bg-white/5">販売業者</td>
-            <td class="p-3">Parallel Life Studio (個人事業主)</td>
-          </tr>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold bg-white/5">運営責任者</td>
-            <td class="p-3">Li Zhou (周立)</td>
-            <!-- 这里可以用屋号，Stripe后台实名即可 -->
-          </tr>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold bg-white/5">所在地</td>
-            <td class="p-3">東京都 (詳細は請求により開示)</td>
-            <!-- 保护隐私，只写到都道府县 -->
-          </tr>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold bg-white/5">連絡先</td>
-            <td class="p-3">support@parallellife.studio</td>
-            <!-- 必须用专用隔离邮箱 -->
-          </tr>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold bg-white/5">商品代金</td>
-            <td class="p-3">300円 (税込) / 回</td>
-          </tr>
-          <tr class="border-b border-white/10">
-            <td class="p-3 font-bold bg-white/5">返品・キャンセル</td>
-            <td class="p-3">
-              デジタルコンテンツの性質上、解锁生成後の返品・返金は原則お受けできません。
-            </td>
-          </tr>
-        </tbody>
-      </table>
+
+    <div class="space-y-4 text-sm leading-relaxed opacity-80">
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">販売業者</div>
+        <div class="md:col-span-2">Parallel Life Studio (個人事業主)</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">運営責任者</div>
+        <div class="md:col-span-2">Zhou Li (周立)</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">所在地</div>
+        <div class="md:col-span-2">東京都 (詳細は問い合わせにより開示)</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">連絡先</div>
+        <div class="md:col-span-2">support@parallellife.studio</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">販売価格</div>
+        <div class="md:col-span-2">300円 / 回 (税込)</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">返品・キャンセル</div>
+        <div class="md:col-span-2">
+          本サービスはデジタルコンテンツの性質上、解锁（生成）後の返品・返金は受け付けておりません。ただし、システムエラー等による未生成の場合は、メールにてご連絡ください。
+        </div>
+      </div>
     </div>
+
     <NuxtLink to="/" class="inline-block mt-12 text-accent-gold hover:underline"
-      >← ホームに戻る</NuxtLink
+      >← ホームへ戻る</NuxtLink
     >
   </div>
 </template>
