@@ -12,8 +12,8 @@
       <section>
         <h2 class="text-lg font-bold text-white mb-2">第1条（適用）</h2>
         <p>
-          本利用規約は、Parallel Life
-          Studio（以下「当社」）が提供する「平行宇宙推演所」サービス（以下「本サービス」）の利用条件を定めるものです。
+          本利用規約は、Candsystem
+          （以下「当社」）が提供する「平行宇宙推演所」サービス（以下「本サービス」）の利用条件を定めるものです。
         </p>
       </section>
 

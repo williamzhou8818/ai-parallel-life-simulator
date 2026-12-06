@@ -13,14 +13,14 @@
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
         <div class="font-bold text-white">販売業者</div>
-        <div class="md:col-span-2">Parallel Life Studio (個人事業主)</div>
+        <div class="md:col-span-2">CandSystem (個人事業主)</div>
       </div>
 
       <div
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
         <div class="font-bold text-white">運営責任者</div>
-        <div class="md:col-span-2">Zhou Li (周立)</div>
+        <div class="md:col-span-2">Li.Z</div>
       </div>
 
       <div
@@ -34,7 +34,7 @@
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
         <div class="font-bold text-white">連絡先</div>
-        <div class="md:col-span-2">support@parallellife.studio</div>
+        <div class="md:col-span-2">customerservice@candsystem.com</div>
       </div>
 
       <div

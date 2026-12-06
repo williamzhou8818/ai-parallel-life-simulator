@@ -8,7 +8,7 @@
         <div class="flex flex-col">
           <BrandLogo />
           <p class="text-sm text-text-primary opacity-40 leading-relaxed mt-3">
-            © 2026 Parallel Life Studio.<br />All rights reserved.
+            © 2026 Candsystem.<br />All rights reserved.
           </p>
         </div>
 
@@ -60,7 +60,7 @@
                 d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
               ></path>
             </svg>
-            support@parallellife.studio
+            customerservice@candsystem.com
           </a>
         </div>
       </div>
