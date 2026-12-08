@@ -167,12 +167,45 @@ const mbtiTypes = [
   "ESFP",
 ];
 
+const crisisMessage = ref("");
+
+// 后端 /api/generate 的返回结构
+type GenerateResponse = {
+  id?: string;
+  content?: string;
+  isCrisis?: boolean;
+};
 const handleSubmit = async () => {
   if (!form.value.agreed) return;
   isLoading.value = true;
-  await new Promise((resolve) => setTimeout(resolve, 1500));
-  const mockId = "demo-" + Math.random().toString(36).substr(2, 9);
-  router.push(`/result/${mockId}`);
+  crisisMessage.value = "";
+
+  try {
+    const response = await $fetch<GenerateResponse>("/api/generate", {
+      method: "POST",
+      body: {
+        regret: form.value.regret,
+        currentStatus: form.value.currentStatus,
+        mbti: form.value.mbti,
+        wuxing: form.value.wuxing,
+      },
+    });
+
+    // 🚨 命中危机词：不跳转，原地显示温暖提示
+    if (response.isCrisis) {
+      crisisMessage.value = response.content || "";
+      return;
+    }
+
+    if (response.id) {
+      router.push(`/result/${response.id}`);
+    }
+  } catch (error) {
+    console.error("Submission failed:", error);
+    alert("提交失败，请重试");
+  } finally {
+    isLoading.value = false;
+  }
 };
 </script>
 
