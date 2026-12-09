@@ -26,10 +26,11 @@ export default defineEventHandler(async (event) => {
         price_data: {
           currency: "jpy",
           product_data: {
-            name: "続きの手紙を読む（Block B）",
-            description: "完全版：深度心理镜像分析与时空回音",
+            name: "続きの手紙（完全版）",
+            description:
+              "暖炉のそばで、あなただけの深い洞察と温かい物語を。平行宇宙の完全な物語、内なる子供の声、五行の知恵、时空回音をお届けします。",
           },
-          unit_amount: 300, // ¥300（Stripe 单位是“分”，300 日元 = 300 单位）
+          unit_amount: 150, // ¥150（Stripe 单位是“分”，300 日元 = 150 单位）
         },
         quantity: 1,
       },

@@ -4,7 +4,7 @@
     class="min-h-screen flex flex-col items-center px-4 py-12 md:py-20 bg-[#0f172a] text-white"
   >
     <div class="max-w-2xl w-full">
-      <!-- 1. Loading 状态 -->
+      <!-- 1. Loading -->
       <div v-if="loading" class="text-center py-20 animate-fade-in-up">
         <div
           class="inline-block w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"
@@ -17,126 +17,295 @@
         </p>
       </div>
 
-      <!-- 2. 内容区域 -->
-      <div v-else class="animate-fade-in-up">
-        <!-- ================= BLOCK A: AI 生成的免费信 ================= -->
+      <!-- 2. 内容 -->
+      <div v-else class="animate-fade-in-up space-y-8">
+        <!-- ===== BLOCK A ===== -->
         <div
-          class="mb-12 bg-[#1e293b]/50 p-8 rounded-2xl border border-white/5 shadow-lg"
+          class="bg-[#1e293b]/50 p-8 md:p-10 rounded-2xl border-l-4 border-amber-400/50 shadow-lg"
         >
-          <h1
-            class="font-serif text-3xl font-bold text-amber-400 mb-8 text-center"
-          >
-            暖炉のそばからの手紙
-          </h1>
+          <div class="flex items-center gap-3 mb-6">
+            <svg
+              class="w-6 h-6 text-amber-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+              />
+            </svg>
+            <h1 class="font-serif text-2xl font-bold text-amber-400">
+              暖炉のそばからの手紙
+            </h1>
+          </div>
           <div
-            class="text-lg leading-relaxed text-gray-200 font-serif whitespace-pre-wrap"
+            class="text-lg leading-loose text-gray-200 font-serif whitespace-pre-wrap"
           >
             {{ blockAContent }}
           </div>
         </div>
 
-        <!-- 优雅的分割线 -->
-        <div
-          class="h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mb-12"
-        ></div>
-
-        <!-- ================= BLOCK B: 已付费 → 显示真内容 ================= -->
+        <!-- ===== BLOCK B 已付费 ===== -->
         <div
           v-if="isPaid"
-          class="bg-[#1e293b]/50 p-8 rounded-2xl border border-amber-400/20 shadow-lg"
+          class="bg-[#1e293b]/50 p-8 md:p-10 rounded-2xl border-l-4 border-amber-400 shadow-lg animate-fade-in-up"
         >
-          <h1
-            class="font-serif text-3xl font-bold text-amber-400 mb-8 text-center"
+          <div
+            v-if="justUnlocked"
+            class="mb-6 p-4 bg-amber-400/10 border border-amber-400/30 rounded-lg text-center"
           >
-            続きの手紙
-          </h1>
+            <p class="text-amber-400 font-bold">封印が解かれました</p>
+            <p class="text-sm text-gray-400 mt-1">
+              続きの手紙をお楽しみください
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 mb-6">
+            <svg
+              class="w-6 h-6 text-amber-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+              />
+            </svg>
+            <h1 class="font-serif text-2xl font-bold text-amber-400">
+              続きの手紙
+            </h1>
+          </div>
+
           <div
             v-if="unlocking"
             class="text-center py-10 text-gray-400 font-serif"
           >
-            続きを書いています...
+            <div
+              class="inline-block w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mb-3"
+            ></div>
+            <p>続きを書いています...</p>
           </div>
           <div
             v-else
-            class="text-lg leading-relaxed text-gray-200 font-serif whitespace-pre-wrap"
+            class="text-lg leading-loose text-gray-200 font-serif whitespace-pre-wrap"
           >
             {{ blockBContent }}
           </div>
         </div>
 
-        <!-- ================= BLOCK B: 未付费 → 付费墙 ================= -->
+        <!-- ===== BLOCK B 付费墙（重构版）===== -->
         <div
           v-else
-          class="bg-[#1e293b] rounded-2xl shadow-2xl border border-white/5 relative overflow-hidden min-h-[300px]"
+          class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#1e293b] to-[#0f172a] shadow-2xl"
         >
-          <!-- 底层：模糊诱饵 -->
+          <!-- 顶部柔光锚点 -->
           <div
-            class="p-8 space-y-4 blur-[4px] select-none opacity-30 pointer-events-none"
-          >
-            <h3 class="text-xl font-bold text-white">続きの手紙</h3>
-            <p class="text-gray-300 leading-relaxed">
-              もし、あの時あなたが選んだ道が、本当に正しかったとしたら。
-              その先には、どんな風景が広がっていたのでしょうか。
-            </p>
-            <p class="text-gray-300 leading-relaxed">
-              あなたの内なる子供が、ずっと言いたかったこと。
-              それが今、暖炉のそばでようやく口を開こうとしています。
-            </p>
-            <p class="text-gray-300 leading-relaxed">
-              五行の知恵が、あなたの「今」にどう応えるか。
-              木と火のエネルギーが、あなたの次の一歩をどう照らすか。
-            </p>
-          </div>
+            class="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.15),transparent_70%)] pointer-events-none"
+          ></div>
 
-          <!-- 顶层：毛玻璃遮罩 + 解锁按钮 -->
           <div
-            class="absolute inset-0 bg-[#0f172a]/80 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center z-10"
+            class="relative p-6 md:p-10 flex flex-col items-center text-center"
           >
-            <div
-              class="mb-6 p-4 rounded-full bg-white/5 border border-white/10"
-            >
-              <svg
-                class="w-8 h-8 text-amber-400"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            <!-- 信封 + 封印 -->
+            <div class="relative mb-5">
+              <div
+                class="w-16 h-16 rounded-full bg-amber-400/10 border border-amber-400/30 flex items-center justify-center"
               >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                ></path>
-              </svg>
+                <svg
+                  class="w-8 h-8 text-amber-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+                  />
+                </svg>
+              </div>
+              <span
+                class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0f172a] border border-amber-400/40 flex items-center justify-center"
+              >
+                <svg
+                  class="w-3.5 h-3.5 text-amber-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+              </span>
             </div>
 
-            <h3 class="text-2xl font-bold text-white mb-2 font-serif">
-              続きの手紙を読む
-            </h3>
-            <p class="text-gray-400 text-sm mb-8 max-w-xs leading-relaxed">
-              この手紙の続きには、あなただけの深い洞察と、<br />
-              暖炉のそばで語るような温かい物語が待っています。
+            <h2
+              class="font-serif text-2xl md:text-3xl font-bold text-white mb-2"
+            >
+              この手紙には、まだ続きがあります
+            </h2>
+            <p
+              class="text-sm md:text-base text-gray-400 max-w-md leading-relaxed mb-7"
+            >
+              暖炉のそばで、あなただけの深い洞察と温かい物語を、もう少しだけお話ししましょう。
             </p>
 
-            <!-- 解锁按钮：绑定支付 -->
+            <!-- 价值清单 -->
+            <div
+              class="w-full max-w-md bg-white/[0.03] border border-white/5 rounded-xl p-5 text-left mb-6"
+            >
+              <p
+                class="text-xs uppercase tracking-widest text-amber-400/80 font-bold mb-3"
+              >
+                続きに含まれるもの
+              </p>
+              <ul class="space-y-3 text-sm text-gray-300">
+                <li class="flex items-start gap-3">
+                  <svg
+                    class="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  <span
+                    ><strong class="text-white">平行宇宙の完全な物語</strong> —
+                    選ばなかった道の先にある人生</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg
+                    class="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  <span
+                    ><strong class="text-white">内なる子供の声</strong> —
+                    後悔の奥にある「本当の願い」</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg
+                    class="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  <span
+                    ><strong class="text-white">五行の知恵</strong> —
+                    木と火があなたの次の一歩をどう照らすか</span
+                  >
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg
+                    class="w-4 h-4 text-amber-400 mt-0.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  <span
+                    ><strong class="text-white">时空回音</strong> —
+                    過去の選択が今のあなたをどう形作ったか</span
+                  >
+                </li>
+              </ul>
+            </div>
+
+            <!-- 渐隐悬念预览 -->
+            <div class="w-full max-w-md mb-6">
+              <div
+                class="bg-[#0f172a]/60 border border-amber-400/15 rounded-xl p-4 text-left"
+              >
+                <p
+                  class="text-xs text-amber-400/80 mb-2 flex items-center gap-1.5"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+                    />
+                  </svg>
+                  冒頭の一部：
+                </p>
+                <p
+                  class="text-sm text-gray-300 italic leading-relaxed [mask-image:linear-gradient(to_bottom,black,black_55%,transparent)]"
+                >
+                  「あなたが『無能だ』と感じているのは、本当に無能だからではありません。
+                  完璧を求めすぎるから、少しの失敗も自分を責めてしまうんです。
+                  その奥には、『ちゃんとやってきたことを、わかってほしい』と願う、小さな子供がいます……」
+                </p>
+              </div>
+              <p class="text-center text-xs text-gray-500 mt-3">
+                続きは
+                <span class="text-amber-400 font-bold"
+                  >約 800 文字 · 4 つの洞察</span
+                >
+                が待っています
+              </p>
+            </div>
+
+            <!-- CTA -->
             <button
               @click="handlePayment"
               :disabled="isPaying"
-              class="group relative px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_20px_rgba(245,158,11,0.5)] hover:shadow-[0_0_30px_rgba(245,158,11,0.8)] hover:scale-105 disabled:opacity-60 disabled:cursor-wait transition-all duration-300 flex items-center gap-2 overflow-hidden"
+              class="group relative w-full max-w-md px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_0_24px_rgba(245,158,11,0.45)] hover:shadow-[0_0_36px_rgba(245,158,11,0.7)] hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait transition-all duration-300 flex items-center justify-center gap-2 overflow-hidden"
             >
-              <div
-                class="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12"
-              ></div>
               <span
                 v-if="isPaying"
-                class="relative z-10 w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
+                class="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
               ></span>
-              <span v-else class="relative z-10 text-lg tracking-wide">
-                ¥300 で続きを読む
-              </span>
+              <span v-else class="text-lg tracking-wide"
+                >¥150 で封印を解く</span
+              >
               <svg
                 v-if="!isPaying"
-                class="relative z-10 w-5 h-5 group-hover:translate-x-1 transition-transform"
+                class="w-5 h-5 group-hover:translate-x-1 transition-transform"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -146,21 +315,40 @@
                   stroke-linejoin="round"
                   stroke-width="2.5"
                   d="M14 5l7 7m0 0l-7 7m7-7H3"
-                ></path>
+                />
               </svg>
             </button>
 
-            <p class="mt-4 text-xs text-gray-500">
-              Apple Pay / クレジットカード対応・安全決済
-            </p>
+            <!-- 信任 + 价格锚点 -->
+            <div class="mt-4 flex flex-col items-center gap-1.5">
+              <p class="text-xs text-gray-500">
+                自販機のドリンクより安い · 決済後、即時に開封
+              </p>
+              <p class="text-xs text-gray-600 flex items-center gap-1.5">
+                <svg
+                  class="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                  />
+                </svg>
+                Apple Pay / クレジットカード · Stripe 安全決済
+              </p>
+            </div>
           </div>
         </div>
 
-        <!-- 底部链接 -->
-        <div class="mt-12 text-center">
+        <!-- 底部 CTA -->
+        <div class="mt-12 flex flex-col sm:flex-row gap-3 justify-center">
           <NuxtLink
             to="/"
-            class="text-gray-400 hover:text-amber-400 transition-colors text-sm flex items-center justify-center gap-1"
+            class="px-6 py-3 rounded-full bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 hover:text-amber-400 transition-all duration-300 flex items-center justify-center gap-2"
           >
             <svg
               class="w-4 h-4"
@@ -172,11 +360,30 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
-                d="M10 19l-7-7m0 0l7-7m-7 7h18"
-              ></path>
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+              />
             </svg>
             もう一度推演する
           </NuxtLink>
+          <button
+            @click="shareResult"
+            class="px-6 py-3 rounded-full bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 hover:text-amber-400 transition-all duration-300 flex items-center justify-center gap-2"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+              />
+            </svg>
+            この手紙をシェアする
+          </button>
         </div>
       </div>
     </div>
@@ -195,8 +402,8 @@ const loading = ref(true);
 const isPaid = ref(false);
 const isPaying = ref(false);
 const unlocking = ref(false);
+const justUnlocked = ref(false);
 
-// 读取后端存的 user_input（用于 paid 时重新生成 Block B）
 let userInputCache: any = null;
 
 onMounted(async () => {
@@ -204,11 +411,11 @@ onMounted(async () => {
     const data = await $fetch<any>(`/api/result?id=${id}`);
     blockAContent.value = data.block_a || "手紙の内容が空です...";
     userInputCache = data.user_input;
-
-    // 🚨 支付成功回来：解锁 Block B
     if (route.query.paid === "true") {
       isPaid.value = true;
+      justUnlocked.value = true;
       await unlockBlockB();
+      setTimeout(() => (justUnlocked.value = false), 3000);
     }
   } catch (err) {
     console.error("Fetch error:", err);
@@ -219,7 +426,6 @@ onMounted(async () => {
   }
 });
 
-// 点击付费 → 调后端拿 Stripe 收银台地址 → 直接跳转
 const handlePayment = async () => {
   isPaying.value = true;
   try {
@@ -227,9 +433,8 @@ const handlePayment = async () => {
       method: "POST",
       body: { simulationId: id },
     });
-    if (url) {
-      window.location.href = url; // 跳转 Stripe 托管收银台
-    } else {
+    if (url) window.location.href = url;
+    else {
       alert("支払いリンクを作成できませんでした");
       isPaying.value = false;
     }
@@ -240,23 +445,39 @@ const handlePayment = async () => {
   }
 };
 
-// 解锁 Block B（调用后端 type=paid 生成）
 const unlockBlockB = async () => {
   if (!userInputCache) return;
   unlocking.value = true;
   try {
     const res = await $fetch<any>("/api/generate", {
       method: "POST",
-      body: { ...userInputCache, type: "paid", id }, // ⭐ 加上 id
+      body: { ...userInputCache, type: "paid", id },
     });
     blockBContent.value = res.content || "続きを読み込めませんでした...";
-    if (res.error) console.error("Block B 后端错误:", res.error); // 调试用
+    if (res.error) console.error("Block B 后端错误:", res.error);
   } catch (err) {
     console.error("Unlock error:", err);
     blockBContent.value =
       "続きを読み込めませんでした。時間をおいてお試しください。";
   } finally {
     unlocking.value = false;
+  }
+};
+
+const shareResult = async () => {
+  const shareData = {
+    title: "もしも - 平行宇宙からの手紙",
+    text: "暖炉のそばからの手紙を受け取りました",
+    url: window.location.href,
+  };
+  try {
+    if (navigator.share) await navigator.share(shareData);
+    else {
+      await navigator.clipboard.writeText(window.location.href);
+      alert("リンクをコピーしました");
+    }
+  } catch (err) {
+    console.error("Share error:", err);
   }
 };
 </script>
@@ -274,10 +495,5 @@ const unlockBlockB = async () => {
 }
 .animate-fade-in-up {
   animation: fade-in-up 0.8s ease-out forwards;
-}
-@keyframes shimmer {
-  100% {
-    transform: translateX(100%);
-  }
 }
 </style>

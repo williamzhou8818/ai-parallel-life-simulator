@@ -96,7 +96,7 @@ export default defineEventHandler(async (event) => {
 
   const prompt = isPaid ? blockBPrompt : blockAPrompt;
   const model = isPaid ? "claude-sonnet-5-5" : "claude-haiku-5-5";
-  const maxTokens = isPaid ? 2048 : 1024;
+  const maxTokens = isPaid ? 3072 : 1024;
 
   try {
     const message = await anthropic.messages.create({

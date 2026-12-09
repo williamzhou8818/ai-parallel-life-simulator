@@ -48,7 +48,7 @@
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
         <div class="font-bold text-white">販売価格</div>
-        <div class="md:col-span-2">300円 / 回 (税込)</div>
+        <div class="md:col-span-2">150円 / 回 (税込)</div>
       </div>
 
       <div
