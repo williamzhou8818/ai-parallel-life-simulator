@@ -1,0 +1,52 @@
+// server/api/create-checkout.post.ts
+import Stripe from "stripe";
+
+export default defineEventHandler(async (event) => {
+  const body = await readBody(event);
+  const { simulationId } = body;
+
+  // 1. 校验 simulationId
+  if (!simulationId) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Missing simulationId",
+    });
+  }
+
+  // 2. 初始化 Stripe（不传 apiVersion，用 SDK 默认，避免版本冲突）
+  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+    typescript: true,
+  });
+
+  // 3. 创建 Checkout Session
+  const session = await stripe.checkout.sessions.create({
+    allowed_payment_method_types: ["card"],
+    line_items: [
+      {
+        price_data: {
+          currency: "jpy",
+          product_data: {
+            name: "続きの手紙を読む（Block B）",
+            description: "完全版：深度心理镜像分析与时空回音",
+          },
+          unit_amount: 300, // ¥300（Stripe 单位是“分”，300 日元 = 300 单位）
+        },
+        quantity: 1,
+      },
+    ],
+    mode: "payment",
+    // 支付成功/取消后的跳转地址（本地测试用 localhost，正式环境用 FRONTEND_URL）
+    success_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/result/${simulationId}?paid=true`,
+    cancel_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/result/${simulationId}?paid=false`,
+    // 元数据：关联 simulationId，方便后续 webhook 处理
+    metadata: {
+      simulationId: simulationId,
+    },
+  });
+
+  // 4. 返回 sessionId 和 url
+  return {
+    sessionId: session.id,
+    url: session.url,
+  };
+});

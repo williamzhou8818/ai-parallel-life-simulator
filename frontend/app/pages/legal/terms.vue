@@ -15,8 +15,7 @@
       <section>
         <h2 class="text-lg font-bold text-white mb-2">第1条（適用）</h2>
         <p>
-          本利用規約は、Candsystem（以下「運営者」）が提供する「もしも /
-          moshimo.studio」サービス（以下「本サービス」）の利用条件を定めるものです。
+          本利用規約は、Candsystem（以下「運営者」）が提供する「もしも」サービス（以下「本サービス」）の利用条件を定めるものです。
         </p>
       </section>
 

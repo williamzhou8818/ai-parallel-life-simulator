@@ -34,7 +34,14 @@
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
         <div class="font-bold text-white">連絡先</div>
-        <div class="md:col-span-2">customerservice@candsystem.com</div>
+        <div class="md:col-span-2">
+          <a
+            href="mailto:customerservice@candsystem.com"
+            class="text-accent-gold hover:underline"
+          >
+            customerservice@candsystem.com
+          </a>
+        </div>
       </div>
 
       <div
@@ -47,9 +54,38 @@
       <div
         class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
       >
+        <div class="font-bold text-white">商品代金以外の必要料金</div>
+        <div class="md:col-span-2">なし（決済手数料は当社が負担）</div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">引き渡し時期</div>
+        <div class="md:col-span-2">
+          決済完了後、即時にコンテンツを提供いたします。
+        </div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
+        <div class="font-bold text-white">支払方法</div>
+        <div class="md:col-span-2">
+          クレジットカード（Stripe による安全決済）
+        </div>
+      </div>
+
+      <div
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-white/5 pb-4"
+      >
         <div class="font-bold text-white">返品・キャンセル</div>
         <div class="md:col-span-2">
-          本サービスはデジタルコンテンツの性質上、解锁（生成）後の返品・返金は受け付けておりません。ただし、システムエラー等による未生成の場合は、メールにてご連絡ください。
+          本サービスはデジタルコンテンツ（AI 生成文章）の性質上、<strong
+            class="text-white"
+            >生成後の返品・返金は原則として受け付けておりません。</strong
+          >
+          ただし、システムエラーによる未生成や重複課金が発生した場合は、メールにてご連絡ください。速やかに対応いたします。
         </div>
       </div>
     </div>

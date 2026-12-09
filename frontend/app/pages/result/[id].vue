@@ -28,9 +28,6 @@
           >
             暖炉のそばからの手紙
           </h1>
-
-          <!-- 这里显示 AI 生成的 block_a -->
-          <!-- whitespace-pre-wrap 保证 AI 的换行格式正确 -->
           <div
             class="text-lg leading-relaxed text-gray-200 font-serif whitespace-pre-wrap"
           >
@@ -43,11 +40,36 @@
           class="h-px bg-gradient-to-r from-transparent via-white/20 to-transparent mb-12"
         ></div>
 
-        <!-- ================= BLOCK B: 付费墙 (毛玻璃拦截) ================= -->
+        <!-- ================= BLOCK B: 已付费 → 显示真内容 ================= -->
         <div
+          v-if="isPaid"
+          class="bg-[#1e293b]/50 p-8 rounded-2xl border border-amber-400/20 shadow-lg"
+        >
+          <h1
+            class="font-serif text-3xl font-bold text-amber-400 mb-8 text-center"
+          >
+            続きの手紙
+          </h1>
+          <div
+            v-if="unlocking"
+            class="text-center py-10 text-gray-400 font-serif"
+          >
+            続きを書いています...
+          </div>
+          <div
+            v-else
+            class="text-lg leading-relaxed text-gray-200 font-serif whitespace-pre-wrap"
+          >
+            {{ blockBContent }}
+          </div>
+        </div>
+
+        <!-- ================= BLOCK B: 未付费 → 付费墙 ================= -->
+        <div
+          v-else
           class="bg-[#1e293b] rounded-2xl shadow-2xl border border-white/5 relative overflow-hidden min-h-[300px]"
         >
-          <!-- 1. 底层：模糊的诱饵内容 -->
+          <!-- 底层：模糊诱饵 -->
           <div
             class="p-8 space-y-4 blur-[4px] select-none opacity-30 pointer-events-none"
           >
@@ -64,17 +86,12 @@
               五行の知恵が、あなたの「今」にどう応えるか。
               木と火のエネルギーが、あなたの次の一歩をどう照らすか。
             </p>
-            <p class="text-gray-300 leading-relaxed">
-              ここには、あなただけの物語が続いています。
-              誰も知らない、あなたの本当の姿が。
-            </p>
           </div>
 
-          <!-- 2. 顶层：毛玻璃遮罩 + 解锁按钮 -->
+          <!-- 顶层：毛玻璃遮罩 + 解锁按钮 -->
           <div
             class="absolute inset-0 bg-[#0f172a]/80 backdrop-blur-md flex flex-col items-center justify-center p-8 text-center z-10"
           >
-            <!-- 锁图标 -->
             <div
               class="mb-6 p-4 rounded-full bg-white/5 border border-white/10"
             >
@@ -93,28 +110,32 @@
               </svg>
             </div>
 
-            <!-- 标题：改成"继续读这封信" -->
             <h3 class="text-2xl font-bold text-white mb-2 font-serif">
               続きの手紙を読む
             </h3>
-
-            <!-- 副标题：改成温暖描述 -->
             <p class="text-gray-400 text-sm mb-8 max-w-xs leading-relaxed">
               この手紙の続きには、あなただけの深い洞察と、<br />
               暖炉のそばで語るような温かい物語が待っています。
             </p>
 
-            <!-- 解锁按钮：改成"300 日元继续阅读" -->
+            <!-- 解锁按钮：绑定支付 -->
             <button
-              class="group relative px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_20px_rgba(245,158,11,0.5)] hover:shadow-[0_0_30px_rgba(245,158,11,0.8)] hover:scale-105 transition-all duration-300 flex items-center gap-2 overflow-hidden"
+              @click="handlePayment"
+              :disabled="isPaying"
+              class="group relative px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-600 shadow-[0_0_20px_rgba(245,158,11,0.5)] hover:shadow-[0_0_30px_rgba(245,158,11,0.8)] hover:scale-105 disabled:opacity-60 disabled:cursor-wait transition-all duration-300 flex items-center gap-2 overflow-hidden"
             >
               <div
                 class="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent skew-x-12"
               ></div>
-              <span class="relative z-10 text-lg tracking-wide"
-                >¥300 で続きを読む</span
-              >
+              <span
+                v-if="isPaying"
+                class="relative z-10 w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
+              ></span>
+              <span v-else class="relative z-10 text-lg tracking-wide">
+                ¥300 で続きを読む
+              </span>
               <svg
+                v-if="!isPaying"
                 class="relative z-10 w-5 h-5 group-hover:translate-x-1 transition-transform"
                 fill="none"
                 stroke="currentColor"
@@ -129,7 +150,6 @@
               </svg>
             </button>
 
-            <!-- 支付方式 -->
             <p class="mt-4 text-xs text-gray-500">
               Apple Pay / クレジットカード対応・安全決済
             </p>
@@ -170,15 +190,26 @@ const route = useRoute();
 const id = route.params.id as string;
 
 const blockAContent = ref("");
+const blockBContent = ref("");
 const loading = ref(true);
+const isPaid = ref(false);
+const isPaying = ref(false);
+const unlocking = ref(false);
+
+// 读取后端存的 user_input（用于 paid 时重新生成 Block B）
+let userInputCache: any = null;
 
 onMounted(async () => {
   try {
-    // 调用后端 API 获取数据
     const data = await $fetch<any>(`/api/result?id=${id}`);
-
-    // 把 AI 生成的内容赋值给变量
     blockAContent.value = data.block_a || "手紙の内容が空です...";
+    userInputCache = data.user_input;
+
+    // 🚨 支付成功回来：解锁 Block B
+    if (route.query.paid === "true") {
+      isPaid.value = true;
+      await unlockBlockB();
+    }
   } catch (err) {
     console.error("Fetch error:", err);
     blockAContent.value =
@@ -187,10 +218,50 @@ onMounted(async () => {
     loading.value = false;
   }
 });
+
+// 点击付费 → 调后端拿 Stripe 收银台地址 → 直接跳转
+const handlePayment = async () => {
+  isPaying.value = true;
+  try {
+    const { url } = await $fetch<{ url: string }>("/api/create-checkout", {
+      method: "POST",
+      body: { simulationId: id },
+    });
+    if (url) {
+      window.location.href = url; // 跳转 Stripe 托管收银台
+    } else {
+      alert("支払いリンクを作成できませんでした");
+      isPaying.value = false;
+    }
+  } catch (err) {
+    console.error("Payment error:", err);
+    alert("支払い処理に失敗しました");
+    isPaying.value = false;
+  }
+};
+
+// 解锁 Block B（调用后端 type=paid 生成）
+const unlockBlockB = async () => {
+  if (!userInputCache) return;
+  unlocking.value = true;
+  try {
+    const res = await $fetch<any>("/api/generate", {
+      method: "POST",
+      body: { ...userInputCache, type: "paid", id }, // ⭐ 加上 id
+    });
+    blockBContent.value = res.content || "続きを読み込めませんでした...";
+    if (res.error) console.error("Block B 后端错误:", res.error); // 调试用
+  } catch (err) {
+    console.error("Unlock error:", err);
+    blockBContent.value =
+      "続きを読み込めませんでした。時間をおいてお試しください。";
+  } finally {
+    unlocking.value = false;
+  }
+};
 </script>
 
 <style scoped>
-/* 简单的淡入动画 */
 @keyframes fade-in-up {
   from {
     opacity: 0;
@@ -204,8 +275,6 @@ onMounted(async () => {
 .animate-fade-in-up {
   animation: fade-in-up 0.8s ease-out forwards;
 }
-
-/* 按钮扫光动画 */
 @keyframes shimmer {
   100% {
     transform: translateX(100%);

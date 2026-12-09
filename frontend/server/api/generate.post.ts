@@ -5,7 +5,7 @@ import { blockBPrompt } from "../prompts/blockB";
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const { regret, currentStatus, mbti, wuxing, type = "free" } = body;
+  const { regret, currentStatus, mbti, wuxing, type = "free", id } = body;
 
   if (!regret || !currentStatus || !mbti) {
     throw createError({
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // 🚨 危机关键词硬拦截（日本市场合规底线）
+  // 🚨 危机关键词硬拦截
   const CRISIS_KEYWORDS = [
     "死にたい",
     "消えたい",
@@ -38,43 +38,53 @@ export default defineEventHandler(async (event) => {
     process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
+
   const ip = getRequestIP(event, { xForwardedFor: true }) || "unknown";
 
-  // 🛡️ IP 限流（开发阶段已注释，上线前打开）
-  /*
-  const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await supabase
-    .from("simulations")
-    .select("*", { count: "exact", head: true })
-    .eq("ip_address", ip)
-    .gte("created_at", oneDayAgo)
-    .in("status", ["free_generated", "pending"]);
-  if (countError) {
-    console.error("Rate limit check error:", countError);
-  } else if (count && count > 0) {
-    throw createError({
-      statusCode: 429,
-      statusMessage: "您今天的免费推演次数已用完，请明天再来，或直接解锁完整版。",
-    });
+  const isPaid = type === "paid";
+
+  // 🛡️ IP 限流（只限制免费请求，付费用户绝不拦截）
+  if (!isPaid) {
+    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const { count, error: countError } = await supabase
+      .from("simulations")
+      .select("*", { count: "exact", head: true })
+      .eq("ip_address", ip)
+      .gte("created_at", oneDayAgo)
+      .in("status", ["free_generated", "pending"]);
+    if (countError) {
+      console.error("Rate limit check error:", countError);
+    } else if (count && count > 0) {
+      throw createError({
+        statusCode: 429,
+        statusMessage:
+          "本日の無料推演回数は終了しました。明日再度お試し頂くか、完整版のロックを解除してください。",
+      });
+    }
   }
-  */
 
-  // 1. 插入初始记录
-  const { data: record, error: insertError } = await supabase
-    .from("simulations")
-    .insert([
-      {
-        user_input: { regret, currentStatus, mbti, wuxing },
-        ip_address: ip,
-        status: "pending",
-      },
-    ])
-    .select()
-    .single();
+  // 1. 记录 ID：付费时复用前端传来的 id，免费时才新建
+  let recordId: string;
+  if (isPaid && id) {
+    recordId = id; // ✅ 直接更新原行，不再 INSERT
+  } else {
+    const { data: record, error: insertError } = await supabase
+      .from("simulations")
+      .insert([
+        {
+          user_input: { regret, currentStatus, mbti, wuxing },
+          ip_address: ip,
+          status: "pending",
+        },
+      ])
+      .select()
+      .single();
 
-  if (insertError)
-    throw createError({ statusCode: 500, statusMessage: "DB Error" });
-  const recordId = record.id;
+    if (insertError)
+      throw createError({ statusCode: 500, statusMessage: "DB Error" });
+
+    recordId = record.id;
+  }
 
   // 2. 调用 AI
   const anthropic = new Anthropic({
@@ -84,7 +94,6 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  const isPaid = type === "paid";
   const prompt = isPaid ? blockBPrompt : blockAPrompt;
   const model = isPaid ? "claude-sonnet-5-5" : "claude-haiku-5-5";
   const maxTokens = isPaid ? 2048 : 1024;
@@ -93,7 +102,9 @@ export default defineEventHandler(async (event) => {
     const message = await anthropic.messages.create({
       model,
       max_tokens: maxTokens,
-      thinking: { type: "disabled" },
+      thinking: (isPaid
+        ? { type: "between_tools" }
+        : { type: "disabled" }) as any,
       messages: [
         {
           role: "user",
@@ -133,7 +144,7 @@ ${prompt}
 
     console.log("✅ 提取文本长度:", generatedText.length);
 
-    // 3. 更新数据库
+    // 3. 更新数据库（写进同一行）
     const updateData: any = { status: isPaid ? "paid" : "free_generated" };
     if (isPaid) {
       updateData.block_b = generatedText;
@@ -144,12 +155,13 @@ ${prompt}
     await supabase.from("simulations").update(updateData).eq("id", recordId);
 
     return { id: recordId, content: generatedText };
-  } catch (aiError) {
+  } catch (aiError: any) {
     console.error("AI Error:", aiError);
     return {
       id: recordId,
       content:
         "平行宇宙の電波が弱いようです。少し時間をおいてもう一度お試しください...",
+      error: String(aiError?.message || aiError),
     };
   }
 });
