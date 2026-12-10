@@ -91,11 +91,24 @@
             ></div>
             <p>{{ ui.writing }}</p>
           </div>
-          <div
-            v-else
-            class="text-lg leading-loose text-gray-200 font-serif whitespace-pre-wrap"
-          >
-            {{ blockBContent }}
+
+          <!-- 🖼️ Block B 内容：split 渲染（文本 + 图片） -->
+          <div v-else class="space-y-4">
+            <template v-for="(part, i) in blockBParts" :key="i">
+              <p
+                v-if="part.type === 'text'"
+                class="text-lg leading-loose text-gray-200 font-serif whitespace-pre-wrap"
+              >
+                {{ part.value }}
+              </p>
+              <img
+                v-else
+                :src="part.src"
+                :alt="part.alt"
+                loading="lazy"
+                class="mx-auto my-6 w-full rounded-xl border border-amber-400/20 shadow-lg"
+              />
+            </template>
           </div>
         </div>
 
@@ -524,6 +537,29 @@ const UI = {
 const ui = computed(() => UI[letterLang.value]);
 
 const stripeSessionId = ref<string | null>(null);
+
+// 🖼️ 把 {{img1}}/{{img2}} 切成「文本段 / 图片」数组，避免 v-html 注入
+const blockBParts = computed(() => {
+  if (!blockBContent.value) return [];
+  return blockBContent.value
+    .split(/(\{\{img1\}\}|\{\{img2\}\})/)
+    .filter((s) => s !== "")
+    .map((s) => {
+      if (s === "{{img1}}")
+        return {
+          type: "img",
+          src: "/images/blockb-fireplace.webp",
+          alt: "炉边老人",
+        };
+      if (s === "{{img2}}")
+        return {
+          type: "img",
+          src: "/images/blockb-clockmaker.webp",
+          alt: "修钟匠人",
+        };
+      return { type: "text", value: s.trim() };
+    });
+});
 
 onMounted(async () => {
   try {
