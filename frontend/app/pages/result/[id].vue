@@ -10,10 +10,10 @@
           class="inline-block w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"
         ></div>
         <p class="text-xl text-amber-400/80 font-serif">
-          平行宇宙から手紙を受信中...
+          {{ ui.loadingTitle }}
         </p>
         <p class="text-sm text-gray-500 mt-2">
-          AI が暖炉のそばであなたへの手紙を書いています
+          {{ ui.loadingDesc }}
         </p>
       </div>
 
@@ -38,7 +38,7 @@
               />
             </svg>
             <h1 class="font-serif text-2xl font-bold text-amber-400">
-              暖炉のそばからの手紙
+              {{ ui.letterTitle }}
             </h1>
           </div>
           <div
@@ -57,9 +57,9 @@
             v-if="justUnlocked"
             class="mb-6 p-4 bg-amber-400/10 border border-amber-400/30 rounded-lg text-center"
           >
-            <p class="text-amber-400 font-bold">封印が解かれました</p>
+            <p class="text-amber-400 font-bold">{{ ui.unlocked }}</p>
             <p class="text-sm text-gray-400 mt-1">
-              続きの手紙をお楽しみください
+              {{ ui.unlockedDesc }}
             </p>
           </div>
 
@@ -78,7 +78,7 @@
               />
             </svg>
             <h1 class="font-serif text-2xl font-bold text-amber-400">
-              続きの手紙
+              {{ ui.continuationTitle }}
             </h1>
           </div>
 
@@ -89,7 +89,7 @@
             <div
               class="inline-block w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mb-3"
             ></div>
-            <p>続きを書いています...</p>
+            <p>{{ ui.writing }}</p>
           </div>
           <div
             v-else
@@ -99,7 +99,7 @@
           </div>
         </div>
 
-        <!-- ===== BLOCK B 付费墙（重构版）===== -->
+        <!-- ===== BLOCK B 付费墙 ===== -->
         <div
           v-else
           class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#1e293b] to-[#0f172a] shadow-2xl"
@@ -153,12 +153,12 @@
             <h2
               class="font-serif text-2xl md:text-3xl font-bold text-white mb-2"
             >
-              この手紙には、まだ続きがあります
+              {{ ui.paywallTitle }}
             </h2>
             <p
               class="text-sm md:text-base text-gray-400 max-w-md leading-relaxed mb-7"
             >
-              暖炉のそばで、あなただけの深い洞察と温かい物語を、もう少しだけお話ししましょう。
+              {{ ui.paywallDesc }}
             </p>
 
             <!-- 价值清单 -->
@@ -168,7 +168,7 @@
               <p
                 class="text-xs uppercase tracking-widest text-amber-400/80 font-bold mb-3"
               >
-                続きに含まれるもの
+                {{ ui.includesTitle }}
               </p>
               <ul class="space-y-3 text-sm text-gray-300">
                 <li class="flex items-start gap-3">
@@ -185,10 +185,7 @@
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  <span
-                    ><strong class="text-white">平行宇宙の完全な物語</strong> —
-                    選ばなかった道の先にある人生</span
-                  >
+                  <span v-html="ui.includes1"></span>
                 </li>
                 <li class="flex items-start gap-3">
                   <svg
@@ -204,10 +201,7 @@
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  <span
-                    ><strong class="text-white">内なる子供の声</strong> —
-                    後悔の奥にある「本当の願い」</span
-                  >
+                  <span v-html="ui.includes2"></span>
                 </li>
                 <li class="flex items-start gap-3">
                   <svg
@@ -223,10 +217,7 @@
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  <span
-                    ><strong class="text-white">五行の知恵</strong> —
-                    木と火があなたの次の一歩をどう照らすか</span
-                  >
+                  <span v-html="ui.includes3"></span>
                 </li>
                 <li class="flex items-start gap-3">
                   <svg
@@ -242,10 +233,7 @@
                       d="M5 13l4 4L19 7"
                     />
                   </svg>
-                  <span
-                    ><strong class="text-white">时空回音</strong> —
-                    過去の選択が今のあなたをどう形作ったか</span
-                  >
+                  <span v-html="ui.includes4"></span>
                 </li>
               </ul>
             </div>
@@ -271,22 +259,19 @@
                       d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
                     />
                   </svg>
-                  冒頭の一部：
+                  {{ ui.previewLabel }}
                 </p>
                 <p
                   class="text-sm text-gray-300 italic leading-relaxed [mask-image:linear-gradient(to_bottom,black,black_55%,transparent)]"
                 >
-                  「あなたが『無能だ』と感じているのは、本当に無能だからではありません。
-                  完璧を求めすぎるから、少しの失敗も自分を責めてしまうんです。
-                  その奥には、『ちゃんとやってきたことを、わかってほしい』と願う、小さな子供がいます……」
+                  {{ ui.previewText }}
                 </p>
               </div>
               <p class="text-center text-xs text-gray-500 mt-3">
-                続きは
-                <span class="text-amber-400 font-bold"
-                  >約 800 文字 · 4 つの洞察</span
-                >
-                が待っています
+                {{ ui.previewHint }}
+                <span class="text-amber-400 font-bold">{{
+                  ui.previewStats
+                }}</span>
               </p>
             </div>
 
@@ -300,9 +285,7 @@
                 v-if="isPaying"
                 class="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
               ></span>
-              <span v-else class="text-lg tracking-wide"
-                >¥150 で封印を解く</span
-              >
+              <span v-else class="text-lg tracking-wide">{{ ui.cta }}</span>
               <svg
                 v-if="!isPaying"
                 class="w-5 h-5 group-hover:translate-x-1 transition-transform"
@@ -322,7 +305,7 @@
             <!-- 信任 + 价格锚点 -->
             <div class="mt-4 flex flex-col items-center gap-1.5">
               <p class="text-xs text-gray-500">
-                自販機のドリンクより安い · 決済後、即時に開封
+                {{ ui.trustLine1 }}
               </p>
               <p class="text-xs text-gray-600 flex items-center gap-1.5">
                 <svg
@@ -338,7 +321,7 @@
                     d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
                   />
                 </svg>
-                Apple Pay / クレジットカード · Stripe 安全決済
+                {{ ui.trustLine2 }}
               </p>
             </div>
           </div>
@@ -363,7 +346,7 @@
                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
               />
             </svg>
-            もう一度推演する
+            {{ ui.again }}
           </NuxtLink>
           <button
             @click="shareResult"
@@ -382,7 +365,7 @@
                 d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
               />
             </svg>
-            この手紙をシェアする
+            {{ ui.share }}
           </button>
         </div>
       </div>
@@ -391,7 +374,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 
 const route = useRoute();
 const id = route.params.id as string;
@@ -403,24 +386,173 @@ const isPaid = ref(false);
 const isPaying = ref(false);
 const unlocking = ref(false);
 const justUnlocked = ref(false);
+const letterLang = ref<"ja" | "zh" | "en">("ja");
 
 let userInputCache: any = null;
+
+// 🌍 UI 文案字典
+const UI = {
+  ja: {
+    loadingTitle: "平行宇宙から手紙を受信中...",
+    loadingDesc: "AI が暖炉のそばであなたへの手紙を書いています",
+    letterTitle: "暖炉のそばからの手紙",
+    unlocked: "封印が解かれました",
+    unlockedDesc: "続きの手紙をお楽しみください",
+    continuationTitle: "続きの手紙",
+    writing: "続きを書いています...",
+    paywallTitle: "この手紙には、まだ続きがあります",
+    paywallDesc:
+      "暖炉のそばで、あなただけの深い洞察と温かい物語を、もう少しだけお話ししましょう。",
+    includesTitle: "続きに含まれるもの",
+    includes1:
+      "<strong class='text-white'>平行宇宙の完全な物語</strong> — 選ばなかった道の先にある人生",
+    includes2:
+      "<strong class='text-white'>内なる子供の声</strong> — 後悔の奥にある「本当の願い」",
+    includes3:
+      "<strong class='text-white'>五行の知恵</strong> — 木と火があなたの次の一歩をどう照らすか",
+    includes4:
+      "<strong class='text-white'>時空回音</strong> — 過去の選択が今のあなたをどう形作ったか",
+    previewLabel: "冒頭の一部：",
+    previewText:
+      "「あなたが『無能だ』と感じているのは、本当に無能だからではありません。完璧を求めすぎるから、少しの失敗も自分を責めてしまうんです。その奥には、『ちゃんとやってきたことを、わかってほしい』と願う、小さな子供がいます……」",
+    previewHint: "続きは",
+    previewStats: "約 800 文字 · 4 つの洞察",
+    previewStatsEnd: "が待っています",
+    cta: "¥150 で封印を解く",
+    trustLine1: "自販機のドリンクより安い · 決済後、即時に開封",
+    trustLine2: "Apple Pay / クレジットカード · Stripe 安全決済",
+    again: "もう一度推演する",
+    share: "この手紙をシェアする",
+    shareTitle: "もしも - 平行宇宙からの手紙",
+    shareText: "暖炉のそばからの手紙を受け取りました",
+    copied: "リンクをコピーしました",
+    empty: "手紙の内容が空です...",
+    fetchError:
+      "手紙を読み込めませんでした。トップページからもう一度お試しください。",
+    payLinkError: "支払いリンクを作成できませんでした",
+    payError: "支払い処理に失敗しました",
+    unlockError: "続きを読み込めませんでした...",
+    unlockErrorRetry:
+      "続きを読み込めませんでした。時間をおいてお試しください。",
+  },
+  zh: {
+    loadingTitle: "正在接收来自平行宇宙的信...",
+    loadingDesc: "AI 正在炉边为你写信",
+    letterTitle: "炉边的来信",
+    unlocked: "封印已解开",
+    unlockedDesc: "请继续阅读续篇",
+    continuationTitle: "续篇",
+    writing: "正在书写续篇...",
+    paywallTitle: "这封信，还有续篇",
+    paywallDesc: "在炉火旁，让我再多讲一些只属于你的故事与领悟。",
+    includesTitle: "续篇包含",
+    includes1:
+      "<strong class='text-white'>平行宇宙的完整故事</strong> — 那条没选的路，后来怎样了",
+    includes2:
+      "<strong class='text-white'>内心小孩的声音</strong> — 后悔背后「真正的愿望」",
+    includes3:
+      "<strong class='text-white'>五行智慧</strong> — 木与火，如何照看你下一步",
+    includes4:
+      "<strong class='text-white'>时空回音</strong> — 过去的选择如何塑造了现在的你",
+    previewLabel: "开头预览：",
+    previewText:
+      "「你觉得自己『无能』，并不是真的无能。只是你对自己要求太高，连一点小失败都要责备自己。在那之下，藏着一个小小的孩子，他只想被理解——『我已经做得很好了，希望你能看到』……」",
+    previewHint: "续篇还有",
+    previewStats: "约 800 字 · 4 段洞察",
+    previewStatsEnd: "等你开启",
+    cta: "¥150 解锁续篇",
+    trustLine1: "比自动贩卖机的饮料还便宜 · 支付后立即解锁",
+    trustLine2: "Apple Pay / 信用卡 · Stripe 安全支付",
+    again: "再推演一次",
+    share: "分享这封信",
+    shareTitle: "もしも - 来自平行宇宙的信",
+    shareText: "我收到了一封炉边的来信",
+    copied: "链接已复制",
+    empty: "信的内容为空...",
+    fetchError: "无法加载信件。请从首页重新尝试。",
+    payLinkError: "无法创建支付链接",
+    payError: "支付处理失败",
+    unlockError: "无法加载续篇...",
+    unlockErrorRetry: "无法加载续篇。请稍后再试。",
+  },
+  en: {
+    loadingTitle: "Receiving a letter from the parallel universe...",
+    loadingDesc: "AI is writing your letter by the fireplace",
+    letterTitle: "A Letter by the Fireplace",
+    unlocked: "The seal has been lifted",
+    unlockedDesc: "Enjoy the continuation",
+    continuationTitle: "Continuation",
+    writing: "Writing the continuation...",
+    paywallTitle: "This letter has a continuation",
+    paywallDesc:
+      "By the fire, I would love to share a little more — just for you.",
+    includesTitle: "What the continuation holds",
+    includes1:
+      "<strong class='text-white'>The full parallel-universe story</strong> — the life on the road not taken",
+    includes2:
+      "<strong class='text-white'>Your inner child's voice</strong> — the real wish behind the regret",
+    includes3:
+      "<strong class='text-white'>Five-element wisdom</strong> — how wood and fire guide your next step",
+    includes4:
+      "<strong class='text-white'>Echoes of time</strong> — how past choices shaped who you are",
+    previewLabel: "A glimpse of the opening:",
+    previewText:
+      "\"You feel 'incompetent' not because you are, but because you hold yourself to impossible standards. Every small failure becomes self-blame. Beneath it all is a small child who just wants to be seen — 'I've done my best, I wish you could see that'...\"",
+    previewHint: "The continuation holds",
+    previewStats: "~800 words · 4 insights",
+    previewStatsEnd: "waiting for you",
+    cta: "Unlock for ¥150",
+    trustLine1:
+      "Cheaper than a vending machine drink · Instant access after payment",
+    trustLine2: "Apple Pay / Credit Card · Secure Stripe checkout",
+    again: "Try another reading",
+    share: "Share this letter",
+    shareTitle: "Moshimo - A Letter from the Parallel Universe",
+    shareText: "I received a letter by the fireplace",
+    copied: "Link copied",
+    empty: "The letter is empty...",
+    fetchError:
+      "Could not load the letter. Please try again from the homepage.",
+    payLinkError: "Could not create payment link",
+    payError: "Payment failed",
+    unlockError: "Could not load the continuation...",
+    unlockErrorRetry:
+      "Could not load the continuation. Please try again later.",
+  },
+} as const;
+
+const ui = computed(() => UI[letterLang.value]);
+
+const stripeSessionId = ref<string | null>(null);
 
 onMounted(async () => {
   try {
     const data = await $fetch<any>(`/api/result?id=${id}`);
-    blockAContent.value = data.block_a || "手紙の内容が空です...";
+    blockAContent.value = data.block_a || ui.value.empty;
     userInputCache = data.user_input;
-    if (route.query.paid === "true") {
+    // 🌍 从后端返回的 lang 设置 UI 语言
+    if (
+      data.user_input?.lang &&
+      ["ja", "zh", "en"].includes(data.user_input.lang)
+    ) {
+      letterLang.value = data.user_input.lang;
+    }
+    if (route.query.paid === "true" && route.query.session_id) {
+      // ✅ 先向后端验证这笔支付是真的
+      await $fetch("/api/verify-payment", {
+        query: {
+          session_id: route.query.session_id as string,
+          simulation_id: id,
+        },
+      });
       isPaid.value = true;
       justUnlocked.value = true;
       await unlockBlockB();
       setTimeout(() => (justUnlocked.value = false), 3000);
     }
   } catch (err) {
-    console.error("Fetch error:", err);
-    blockAContent.value =
-      "手紙を読み込めませんでした。トップページからもう一度お試しください。";
+    console.warn("Payment verification failed");
+    blockAContent.value = ui.value.fetchError;
   } finally {
     loading.value = false;
   }
@@ -429,18 +561,20 @@ onMounted(async () => {
 const handlePayment = async () => {
   isPaying.value = true;
   try {
-    const { url } = await $fetch<{ url: string }>("/api/create-checkout", {
-      method: "POST",
-      body: { simulationId: id },
-    });
-    if (url) window.location.href = url;
-    else {
-      alert("支払いリンクを作成できませんでした");
+    const { url, sessionId } = await $fetch<{ url: string; sessionId: string }>(
+      "/api/create-checkout",
+      { method: "POST", body: { simulationId: id } },
+    );
+    if (url && sessionId) {
+      stripeSessionId.value = sessionId; // ✅ 保存
+      window.location.href = url;
+    } else {
+      alert(ui.value.payLinkError);
       isPaying.value = false;
     }
   } catch (err) {
     console.error("Payment error:", err);
-    alert("支払い処理に失敗しました");
+    alert(ui.value.payError);
     isPaying.value = false;
   }
 };
@@ -453,12 +587,11 @@ const unlockBlockB = async () => {
       method: "POST",
       body: { ...userInputCache, type: "paid", id },
     });
-    blockBContent.value = res.content || "続きを読み込めませんでした...";
+    blockBContent.value = res.content || ui.value.unlockError;
     if (res.error) console.error("Block B 后端错误:", res.error);
   } catch (err) {
     console.error("Unlock error:", err);
-    blockBContent.value =
-      "続きを読み込めませんでした。時間をおいてお試しください。";
+    blockBContent.value = ui.value.unlockErrorRetry;
   } finally {
     unlocking.value = false;
   }
@@ -466,15 +599,15 @@ const unlockBlockB = async () => {
 
 const shareResult = async () => {
   const shareData = {
-    title: "もしも - 平行宇宙からの手紙",
-    text: "暖炉のそばからの手紙を受け取りました",
+    title: ui.value.shareTitle,
+    text: ui.value.shareText,
     url: window.location.href,
   };
   try {
     if (navigator.share) await navigator.share(shareData);
     else {
       await navigator.clipboard.writeText(window.location.href);
-      alert("リンクをコピーしました");
+      alert(ui.value.copied);
     }
   } catch (err) {
     console.error("Share error:", err);

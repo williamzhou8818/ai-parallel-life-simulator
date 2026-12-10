@@ -36,13 +36,14 @@ export default defineEventHandler(async (event) => {
       },
     ],
     mode: "payment",
-    // 支付成功/取消后的跳转地址（本地测试用 localhost，正式环境用 FRONTEND_URL）
-    success_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/result/${simulationId}?paid=true`,
+    // ✅ 关键：加上 {CHECKOUT_SESSION_ID} 占位符
+    success_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/result/${simulationId}?paid=true&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${process.env.FRONTEND_URL || "http://localhost:3000"}/result/${simulationId}?paid=false`,
     // 元数据：关联 simulationId，方便后续 webhook 处理
     metadata: {
       simulationId: simulationId,
     },
+    client_reference_id: simulationId,
   });
 
   // 4. 返回 sessionId 和 url

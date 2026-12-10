@@ -14,23 +14,61 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  // 🚨 危机关键词硬拦截
+  // 🌍 语言检测函数
+  function detectLanguage(text: string): "ja" | "zh" | "en" {
+    if (/[\u3040-\u30FF]/.test(text)) return "ja"; // 假名 → 日文
+    if (/[\u4E00-\u9FFF]/.test(text)) return "zh"; // 汉字 → 中文
+    if (/[a-zA-Z]/.test(text)) return "en"; // 拉丁 → 英文
+    return "ja"; // 兜底
+  }
+
+  const userInput = `${regret} ${currentStatus}`;
+  const isPaid = type === "paid";
+
+  // 🌍 语言检测：付费请求用前端传来的 lang，免费请求重新检测
+  let lang: "ja" | "zh" | "en";
+  if (isPaid && body.lang) {
+    lang = body.lang as "ja" | "zh" | "en";
+  } else {
+    lang = detectLanguage(userInput);
+  }
+
+  // 🚨 危机关键词硬拦截（中日英三语）
   const CRISIS_KEYWORDS = [
+    // 日文
     "死にたい",
     "消えたい",
     "いなくなりたい",
     "自殺",
     "殺したい",
     "終わらせたい",
+    // 中文
+    "想死",
+    "不想活",
+    "自杀",
+    "结束生命",
+    "活不下去",
+    "去死",
+    // 英文
+    "kill myself",
+    "suicide",
+    "end my life",
+    "want to die",
   ];
-  const userInput = `${regret} ${currentStatus}`;
 
-  if (CRISIS_KEYWORDS.some((keyword) => userInput.includes(keyword))) {
+  if (
+    CRISIS_KEYWORDS.some((keyword) => userInput.toLowerCase().includes(keyword))
+  ) {
+    const crisisMessages = {
+      ja: "あなたのその重さを、一人にさせたくありません。今すぐ誰かに話したくてたまらないなら、よりそいホットライン（0120-279-338・24時間・無料）へ。あなたの言葉を、ただ静かに聞いてくれる場所です。",
+      zh: "你现在的感受很重要，请不要独自承受。如果你在中国，可以拨打希望 24 小时热线：400-161-9995（24 小时免费）。你的话，有人愿意静静听。",
+      en: "You don't have to carry this alone. If you're in the US, please call or text 988 (Suicide & Crisis Lifeline, 24/7, free). Someone is ready to listen.",
+    };
     return {
       id: "crisis",
-      content:
-        "あなたのその重さを、一人にさせたくありません。今すぐ誰かに話したくてたまらないなら、よりそいホットライン（0120-279-338・24時間・無料）へ。あなたの言葉を、ただ静かに聞いてくれる場所です。",
+      content: crisisMessages[lang],
       isCrisis: true,
+      lang,
     };
   }
 
@@ -40,8 +78,6 @@ export default defineEventHandler(async (event) => {
   );
 
   const ip = getRequestIP(event, { xForwardedFor: true }) || "unknown";
-
-  const isPaid = type === "paid";
 
   // 🛡️ IP 限流（只限制免费请求，付费用户绝不拦截）
   if (!isPaid) {
@@ -72,7 +108,7 @@ export default defineEventHandler(async (event) => {
       .from("simulations")
       .insert([
         {
-          user_input: { regret, currentStatus, mbti, wuxing },
+          user_input: { regret, currentStatus, mbti, wuxing, lang }, // 🌍 存语言
           ip_address: ip,
           status: "pending",
         },
@@ -98,6 +134,13 @@ export default defineEventHandler(async (event) => {
   const model = isPaid ? "claude-sonnet-5-5" : "claude-haiku-5-5";
   const maxTokens = isPaid ? 3072 : 1024;
 
+  // 🌍 语言指令（代码检测，不让 AI 猜）
+  const langInstruction = {
+    ja: "【出力言語：日本語】必ず日本語で手紙を書いてください。",
+    zh: "【输出语言：中文】请用中文写这封信，不要翻译腔，像炉边老人讲故事一样自然温暖。",
+    en: "【Output language: English】Write this letter in English, in a warm storyteller voice.",
+  }[lang];
+
   try {
     const message = await anthropic.messages.create({
       model,
@@ -108,7 +151,8 @@ export default defineEventHandler(async (event) => {
       messages: [
         {
           role: "user",
-          content: `
+          content: `${langInstruction}
+
 【ユーザー情報】
 - 後悔/選ばなかった道：${regret}
 - 現在の状態：${currentStatus}
@@ -120,7 +164,7 @@ export default defineEventHandler(async (event) => {
 
 【システム指示】
 ${prompt}
-          `,
+`,
         },
       ],
     });
@@ -145,16 +189,22 @@ ${prompt}
     console.log("✅ 提取文本长度:", generatedText.length);
 
     // 3. 更新数据库（写进同一行）
-    const updateData: any = { status: isPaid ? "paid" : "free_generated" };
+    const updateData: any = {
+      status: isPaid ? "paid" : "free_generated",
+    };
     if (isPaid) {
       updateData.block_b = generatedText;
+      // ✅ 如果前端传了 sessionId，就存进去
+      if (body.stripeSessionId) {
+        updateData.stripe_session_id = body.stripeSessionId;
+      }
     } else {
       updateData.block_a = generatedText;
     }
 
     await supabase.from("simulations").update(updateData).eq("id", recordId);
 
-    return { id: recordId, content: generatedText };
+    return { id: recordId, content: generatedText, lang }; // 🌍 返回 lang 给前端
   } catch (aiError: any) {
     console.error("AI Error:", aiError);
     return {
@@ -162,6 +212,7 @@ ${prompt}
       content:
         "平行宇宙の電波が弱いようです。少し時間をおいてもう一度お試しください...",
       error: String(aiError?.message || aiError),
+      lang,
     };
   }
 });
