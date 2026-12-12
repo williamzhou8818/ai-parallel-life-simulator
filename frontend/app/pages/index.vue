@@ -215,6 +215,7 @@ type GenerateResponse = {
   id?: string;
   content?: string;
   isCrisis?: boolean;
+  error?: boolean;
 };
 const handleSubmit = async () => {
   if (!form.value.agreed) return;
@@ -236,6 +237,11 @@ const handleSubmit = async () => {
     if (response.isCrisis) {
       crisisMessage.value = response.content || "";
       return;
+    }
+    // 🔥 新增：如果后端返回失败（比如超时），不跳转，提示用户重试
+    if (response.error) {
+      alert("平行宇宙的电波有点弱，生成失败了。请再试一次！");
+      return; // 阻止下面的跳转
     }
 
     if (response.id) {

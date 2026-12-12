@@ -144,6 +144,8 @@ export default defineEventHandler(async (event) => {
   // 2. 调用 AI
   const anthropic = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
+    maxRetries: 3, // 🔥 强制重试 3 次（默认是 2 次），解决偶发网络抖动
+    timeout: 120000, // 🔥 超时设为 120 秒（2 分钟），防止长文本生成被切断
     defaultHeaders: {
       "anthropic-workspace-id": process.env.ANTHROPIC_WORKSPACE_ID,
     },
@@ -226,11 +228,13 @@ ${prompt}
     return { id: recordId, content: generatedText, lang }; // 🌍 返回 lang 给前端
   } catch (aiError: any) {
     console.error("AI Error:", aiError);
+    // 🔥 1. 删除这条 pending 记录，把免费额度还给用户
+    await supabase.from("simulations").delete().eq("id", recordId);
+    // 🔥 2. 返回失败信号，不返回 id，阻止前端跳转
     return {
-      id: recordId,
-      content:
-        "平行宇宙の電波が弱いようです。少し時間をおいてもう一度お試しください...",
-      error: String(aiError?.message || aiError),
+      id: null,
+      content: "",
+      error: true, // 告诉前端这次失败了
       lang,
     };
   }
