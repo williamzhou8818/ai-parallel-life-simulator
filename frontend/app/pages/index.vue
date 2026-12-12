@@ -245,6 +245,7 @@ const handleSubmit = async () => {
     }
 
     if (response.id) {
+      localStorage.removeItem("moshimo_form"); // 🔥 清草稿，下次进来是空白页
       router.push(`/result/${response.id}`);
     }
   } catch (error) {

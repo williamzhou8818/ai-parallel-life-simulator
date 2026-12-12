@@ -46,6 +46,31 @@
           >
             {{ blockAContent }}
           </div>
+          <!-- ✅ 保存引导：移到正文外面，作为卡片的兄弟元素 -->
+          <div class="mt-8 flex flex-col items-center gap-2">
+            <button
+              @click="copyLink"
+              class="px-5 py-2.5 rounded-full border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-all flex items-center gap-2 text-sm"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                />
+              </svg>
+              {{ copied ? ui.copied : ui.copyLink }}
+            </button>
+            <p class="text-xs text-gray-500 text-center">
+              {{ ui.copyHint }}
+            </p>
+          </div>
         </div>
 
         <!-- ===== BLOCK B 已付费 ===== -->
@@ -437,8 +462,8 @@ const UI = {
     again: "もう一度推演する",
     share: "この手紙をシェアする",
     shareTitle: "もしも - 平行宇宙からの手紙",
-    shareText: "暖炉のそばからの手紙を受け取りました",
-    copied: "リンクをコピーしました",
+    shareText:
+      "平行宇宙から、炉辺の老人が『私』に手紙をくれました。あなたの並行宇宙はどうしてる？",
     empty: "手紙の内容が空です...",
     fetchError:
       "手紙を読み込めませんでした。トップページからもう一度お試しください。",
@@ -447,6 +472,10 @@ const UI = {
     unlockError: "続きを読み込めませんでした...",
     unlockErrorRetry:
       "続きを読み込めませんでした。時間をおいてお試しください。",
+    copyLink: "この手紙の専用リンクをコピー",
+    copyHint:
+      "ブックマークするか、自分のファイル転送助手に送っておくと安心です",
+    copied: "コピーしました ✓",
   },
   zh: {
     loadingTitle: "正在接收来自平行宇宙的信...",
@@ -479,14 +508,17 @@ const UI = {
     again: "再推演一次",
     share: "分享这封信",
     shareTitle: "もしも - 来自平行宇宙的信",
-    shareText: "我收到了一封炉边的来信",
-    copied: "链接已复制",
+    shareText:
+      "我收到一封来自平行宇宙的信，炉边老人写给『我』的。你也来测测你的平行宇宙在干嘛？",
     empty: "信的内容为空...",
     fetchError: "无法加载信件。请从首页重新尝试。",
     payLinkError: "无法创建支付链接",
     payError: "支付处理失败",
     unlockError: "无法加载续篇...",
     unlockErrorRetry: "无法加载续篇。请稍后再试。",
+    copyLink: "复制这封信的专属链接",
+    copyHint: "请收藏此链接，或发给自己的文件传输助手，以免丢失",
+    copied: "已复制 ✓",
   },
   en: {
     loadingTitle: "Receiving a letter from the parallel universe...",
@@ -521,8 +553,8 @@ const UI = {
     again: "Try another reading",
     share: "Share this letter",
     shareTitle: "Moshimo - A Letter from the Parallel Universe",
-    shareText: "I received a letter by the fireplace",
-    copied: "Link copied",
+    shareText:
+      "I got a letter from a parallel universe — written to me by the old man by the fire. Want to see yours?",
     empty: "The letter is empty...",
     fetchError:
       "Could not load the letter. Please try again from the homepage.",
@@ -531,12 +563,17 @@ const UI = {
     unlockError: "Could not load the continuation...",
     unlockErrorRetry:
       "Could not load the continuation. Please try again later.",
+    copyLink: "Copy this letter's link",
+    copyHint: "Bookmark it or send it to yourself so you don't lose it",
+    copied: "Copied ✓",
   },
 } as const;
 
 const ui = computed(() => UI[letterLang.value]);
 
 const stripeSessionId = ref<string | null>(null);
+
+const copied = ref(false);
 
 // 🖼️ 把 {{img1}}/{{img2}} 切成「文本段 / 图片」数组，避免 v-html 注入
 const blockBParts = computed(() => {
@@ -634,20 +671,39 @@ const unlockBlockB = async () => {
 };
 
 const shareResult = async () => {
+  const url = window.location.href;
+
   const shareData = {
     title: ui.value.shareTitle,
     text: ui.value.shareText,
-    url: window.location.href,
+    url,
   };
   try {
     if (navigator.share) await navigator.share(shareData);
     else {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(`${ui.value.shareText}\n\n${url}`);
       alert(ui.value.copied);
     }
   } catch (err) {
     console.error("Share error:", err);
   }
+};
+
+const copyLink = async () => {
+  const url = window.location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    // 兜底：老浏览器 / 权限问题
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+  }
+  copied.value = true;
+  setTimeout(() => (copied.value = false), 3000);
 };
 </script>
 
