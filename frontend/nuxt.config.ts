@@ -15,11 +15,11 @@ export default defineNuxtConfig({
         // ===== Open Graph (微信/Line/Facebook) =====
         { property: "og:type", content: "website" },
         { property: "og:site_name", content: "もしも" },
-        { property: "og:title", content: "もしも - 来自平行宇宙的一封信" },
+        { property: "og:title", content: "もしも - 平行宇宙からの手紙" },
         {
           property: "og:description",
           content:
-            '炉边的老人，根据你的 MBTI 和五行，给你写一封关于"没选的那条路"的信。第一封免费。',
+            "暖炉のそばの老人が、あなたのMBTIと五行をもとに、「選ばなかった道」への手紙を書きます。最初の一通は無料です。",
         },
         {
           property: "og:image",
@@ -29,11 +29,11 @@ export default defineNuxtConfig({
 
         // ===== Twitter / X =====
         { name: "twitter:card", content: "summary_large_image" },
-        { name: "twitter:title", content: "もしも - 来自平行宇宙的一封信" },
+        { name: "twitter:title", content: "もしも - 平行宇宙からの手紙" },
         {
           name: "twitter:description",
           content:
-            '炉边的老人，根据你的 MBTI 和五行，给你写一封关于"没选的那条路"的信。',
+            "暖炉のそばの老人が、あなたのMBTIと五行をもとに、「選ばなかった道」への手紙を書きます。",
         },
         {
           name: "twitter:image",
