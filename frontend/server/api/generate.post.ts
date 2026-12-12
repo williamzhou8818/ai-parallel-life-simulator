@@ -7,6 +7,25 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event);
   const { regret, currentStatus, mbti, wuxing, type = "free", id } = body;
 
+  // 🛡️ 后端字数拦截（防止恶意刷 Token）
+  if (regret && regret.length > 1000) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Regret content too long",
+    });
+  }
+  if (currentStatus && currentStatus.length > 1000) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Status content too long",
+    });
+  }
+  if (wuxing && wuxing.length > 50) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "Wuxing content too long",
+    });
+  }
   if (!regret || !currentStatus || !mbti) {
     throw createError({
       statusCode: 400,

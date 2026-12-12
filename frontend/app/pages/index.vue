@@ -30,6 +30,7 @@
       </div>
 
       <form @submit.prevent="handleSubmit" class="space-y-5">
+        <!-- 第一个输入框：遗憾/没走的路 -->
         <div>
           <label class="block text-sm font-medium text-text-primary mb-2"
             >{{ t("labelRegret") }}
@@ -37,13 +38,24 @@
           >
           <textarea
             v-model="form.regret"
+            @input="handleInputLimit('regret', 1000)"
             rows="3"
             :placeholder="t('placeholderRegret')"
             class="w-full px-4 py-3 bg-space-bg border border-white/10 rounded-lg text-text-primary placeholder-gray-500 focus:outline-none focus:border-accent-gold/50 focus:ring-1 focus:ring-accent-gold/50 transition-all resize-none"
             required
           ></textarea>
+          <!-- 字数提示 -->
+          <p
+            class="text-right text-xs mt-1"
+            :class="
+              form.regret.length >= 1000 ? 'text-red-400' : 'text-gray-500'
+            "
+          >
+            {{ 1000 - form.regret.length }} / 1000
+            <span v-if="form.regret.length >= 1000">（已达上限）</span>
+          </p>
         </div>
-
+        <!-- 第二个输入框：现状 -->
         <div>
           <label class="block text-sm font-medium text-text-primary mb-2"
             >{{ t("labelStatus") }}
@@ -51,11 +63,24 @@
           >
           <textarea
             v-model="form.currentStatus"
+            @input="handleInputLimit('currentStatus', 1000)"
             rows="3"
             :placeholder="t('placeholderStatus')"
             class="w-full px-4 py-3 bg-space-bg border border-white/10 rounded-lg text-text-primary placeholder-gray-500 focus:outline-none focus:border-accent-gold/50 focus:ring-1 focus:ring-accent-gold/50 transition-all resize-none"
             required
           ></textarea>
+          <!-- 字数提示 -->
+          <p
+            class="text-right text-xs mt-1"
+            :class="
+              form.currentStatus.length >= 1000
+                ? 'text-red-400'
+                : 'text-gray-500'
+            "
+          >
+            {{ 1000 - form.currentStatus.length }} / 1000
+            <span v-if="form.currentStatus.length >= 1000">（已达上限）</span>
+          </p>
         </div>
 
         <div>
@@ -81,10 +106,20 @@
           }}</label>
           <input
             v-model="form.wuxing"
+            @input="handleInputLimit('wuxing', 50)"
             type="text"
             :placeholder="t('placeholderWuxing')"
             class="w-full px-4 py-3 bg-space-bg border border-white/10 rounded-lg text-text-primary placeholder-gray-500 focus:outline-none focus:border-accent-gold/50 focus:ring-1 focus:ring-accent-gold/50 transition-all"
           />
+          <!-- 加上字数提示 -->
+
+          <p
+            class="text-right text-xs mt-1"
+            :class="form.wuxing.length >= 50 ? 'text-red-400' : 'text-gray-500'"
+          >
+            {{ 50 - form.wuxing.length }} / 50
+            <span v-if="form.wuxing.length >= 50">（已达上限）</span>
+          </p>
         </div>
 
         <div class="flex items-start gap-3 pt-2">
@@ -104,7 +139,13 @@
 
         <button
           type="submit"
-          :disabled="!form.agreed || isLoading"
+          :disabled="
+            !form.agreed ||
+            isLoading ||
+            form.regret.length > 1000 ||
+            form.currentStatus.length > 1000 ||
+            form.wuxing.length > 50
+          "
           class="w-full py-4 mt-4 bg-gradient-to-r from-amber-400 to-amber-600 hover:from-amber-500 hover:to-amber-700 text-space-bg font-bold rounded-lg shadow-[0_0_15px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
           <svg
@@ -205,6 +246,16 @@ const handleSubmit = async () => {
     alert("提交失败，请重试");
   } finally {
     isLoading.value = false;
+  }
+};
+
+// 🛡️ 手动截断函数：每次输入都检查，超了就砍掉
+const handleInputLimit = (
+  field: "regret" | "currentStatus" | "wuxing",
+  limit: number,
+) => {
+  if (form.value[field].length > limit) {
+    form.value[field] = form.value[field].slice(0, limit);
   }
 };
 </script>
