@@ -234,7 +234,7 @@ ${prompt}
     return {
       id: null,
       content: "",
-      error: true, // 告诉前端这次失败了
+      error: String(aiError?.message || aiError), // 🔥 改这里：返回真实错误信息, // 告诉前端这次失败了
       lang,
     };
   }

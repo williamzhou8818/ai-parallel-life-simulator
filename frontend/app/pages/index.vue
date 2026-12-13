@@ -240,7 +240,7 @@ const handleSubmit = async () => {
     }
     // 🔥 新增：如果后端返回失败（比如超时），不跳转，提示用户重试
     if (response.error) {
-      alert("平行宇宙的电波有点弱，生成失败了。请再试一次！");
+      alert(response.error);
       return; // 阻止下面的跳转
     }
 
