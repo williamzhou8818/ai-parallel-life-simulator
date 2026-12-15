@@ -17,7 +17,7 @@ async function callDeepSeek(messages: any[], maxTokens: number, model: string) {
       temperature: 0.8,
       max_tokens: maxTokens,
       stream: false,
-      enable_thinking: false, // 🔥 强制关闭思考模式，确保 content 有值
+      //enable_thinking: false, // 🔥 强制关闭思考模式，确保 content 有值
     }),
   });
 
