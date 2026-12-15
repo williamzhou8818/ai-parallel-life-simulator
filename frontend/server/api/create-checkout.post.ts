@@ -20,7 +20,9 @@ export default defineEventHandler(async (event) => {
 
   // 3. 创建 Checkout Session
   const session = await stripe.checkout.sessions.create({
-    allowed_payment_method_types: ["card"],
+    // 方案① 最干净：整行删掉，让 Stripe 按地区自动展示已启用的方式
+    // 方案② 显式写：
+    //allowed_payment_method_types: ["card", "wechat_pay", "alipay"],
     line_items: [
       {
         price_data: {
