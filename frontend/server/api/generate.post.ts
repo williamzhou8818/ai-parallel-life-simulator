@@ -228,7 +228,7 @@ ${prompt}
         `[CN User] Using DeepSeek. unlockB=${generateBlockB}, email=${email || "none"}`,
       );
       const messages = [{ role: "user", content: userMessage }];
-      const dsModel = "deepseek-flash";
+      const dsModel = "deepseek-chat";
       generatedText = await callDeepSeek(messages, maxTokens, dsModel);
     } else {
       console.log(`[Global User] Using Claude`);
