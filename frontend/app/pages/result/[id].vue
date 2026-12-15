@@ -12,9 +12,7 @@
         <p class="text-xl text-amber-400/80 font-serif">
           {{ ui.loadingTitle }}
         </p>
-        <p class="text-sm text-gray-500 mt-2">
-          {{ ui.loadingDesc }}
-        </p>
+        <p class="text-sm text-gray-500 mt-2">{{ ui.loadingDesc }}</p>
       </div>
 
       <!-- 2. 内容 -->
@@ -46,7 +44,6 @@
           >
             {{ blockAContent }}
           </div>
-          <!-- ✅ 保存引导：移到正文外面，作为卡片的兄弟元素 -->
           <div class="mt-8 flex flex-col items-center gap-2">
             <button
               @click="copyLink"
@@ -67,13 +64,11 @@
               </svg>
               {{ copied ? ui.copied : ui.copyLink }}
             </button>
-            <p class="text-xs text-gray-500 text-center">
-              {{ ui.copyHint }}
-            </p>
+            <p class="text-xs text-gray-500 text-center">{{ ui.copyHint }}</p>
           </div>
         </div>
 
-        <!-- ===== BLOCK B 已付费 ===== -->
+        <!-- ===== BLOCK B 已付费/已领取 ===== -->
         <div
           v-if="isPaid"
           class="bg-[#1e293b]/50 p-8 md:p-10 rounded-2xl border-l-4 border-amber-400 shadow-lg animate-fade-in-up"
@@ -83,9 +78,7 @@
             class="mb-6 p-4 bg-amber-400/10 border border-amber-400/30 rounded-lg text-center"
           >
             <p class="text-amber-400 font-bold">{{ ui.unlocked }}</p>
-            <p class="text-sm text-gray-400 mt-1">
-              {{ ui.unlockedDesc }}
-            </p>
+            <p class="text-sm text-gray-400 mt-1">{{ ui.unlockedDesc }}</p>
           </div>
 
           <div class="flex items-center gap-3 mb-6">
@@ -117,7 +110,6 @@
             <p>{{ ui.writing }}</p>
           </div>
 
-          <!-- 🖼️ Block B 内容：split 渲染（文本 + 图片） -->
           <div v-else class="space-y-4">
             <template v-for="(part, i) in blockBParts" :key="i">
               <p
@@ -142,7 +134,6 @@
           v-else
           class="relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-[#1e293b] to-[#0f172a] shadow-2xl"
         >
-          <!-- 顶部柔光锚点 -->
           <div
             class="absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.15),transparent_70%)] pointer-events-none"
           ></div>
@@ -150,7 +141,6 @@
           <div
             class="relative p-6 md:p-10 flex flex-col items-center text-center"
           >
-            <!-- 信封 + 封印 -->
             <div class="relative mb-5">
               <div
                 class="w-16 h-16 rounded-full bg-amber-400/10 border border-amber-400/30 flex items-center justify-center"
@@ -198,6 +188,47 @@
             >
               {{ ui.paywallDesc }}
             </p>
+
+            <!-- 🔥 新增：大陆用户邮箱领取区 (仅中文显示) -->
+            <div
+              v-if="letterLang === 'zh'"
+              class="w-full max-w-md mb-6 space-y-4"
+            >
+              <div
+                class="bg-amber-400/10 border border-amber-400/30 rounded-xl p-5 text-center"
+              >
+                <p class="text-amber-400 font-bold text-sm mb-2">
+                  🎁 大陆用户专属福利
+                </p>
+                <p class="text-xs text-gray-400 mb-3">
+                  填写邮箱，即可免费领取完整续篇（每天限一次）
+                </p>
+
+                <input
+                  v-model="email"
+                  type="email"
+                  placeholder="请输入您的邮箱地址"
+                  class="w-full px-4 py-2.5 rounded-lg bg-[#0f172a] border border-white/10 text-white text-sm focus:outline-none focus:border-amber-400 mb-3 placeholder-gray-600"
+                />
+
+                <button
+                  @click="handleEmailUnlock"
+                  :disabled="isEmailLoading || !email"
+                  class="w-full px-6 py-2.5 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-110 disabled:opacity-50 disabled:cursor-wait transition-all flex items-center justify-center gap-2"
+                >
+                  <span
+                    v-if="isEmailLoading"
+                    class="w-4 h-4 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
+                  ></span>
+                  <span v-else>免费领取续篇</span>
+                </button>
+
+                <p v-if="emailError" class="text-xs text-red-400 mt-2">
+                  {{ emailError }}
+                </p>
+              </div>
+              <p class="text-xs text-gray-500">— 或使用其他支付方式 —</p>
+            </div>
 
             <!-- 价值清单 -->
             <div
@@ -276,44 +307,7 @@
               </ul>
             </div>
 
-            <!-- 渐隐悬念预览 -->
-            <div class="w-full max-w-md mb-6">
-              <div
-                class="bg-[#0f172a]/60 border border-amber-400/15 rounded-xl p-4 text-left"
-              >
-                <p
-                  class="text-xs text-amber-400/80 mb-2 flex items-center gap-1.5"
-                >
-                  <svg
-                    class="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-                    />
-                  </svg>
-                  {{ ui.previewLabel }}
-                </p>
-                <p
-                  class="text-sm text-gray-300 italic leading-relaxed [mask-image:linear-gradient(to_bottom,black,black_55%,transparent)]"
-                >
-                  {{ ui.previewText }}
-                </p>
-              </div>
-              <p class="text-center text-xs text-gray-500 mt-3">
-                {{ ui.previewHint }}
-                <span class="text-amber-400 font-bold">{{
-                  ui.previewStats
-                }}</span>
-              </p>
-            </div>
-
-            <!-- CTA -->
+            <!-- CTA (Stripe) -->
             <button
               @click="handlePayment"
               :disabled="isPaying"
@@ -340,11 +334,8 @@
               </svg>
             </button>
 
-            <!-- 信任 + 价格锚点 -->
             <div class="mt-4 flex flex-col items-center gap-1.5">
-              <p class="text-xs text-gray-500">
-                {{ ui.trustLine1 }}
-              </p>
+              <p class="text-xs text-gray-500">{{ ui.trustLine1 }}</p>
               <p class="text-xs text-gray-600 flex items-center gap-1.5">
                 <svg
                   class="w-3.5 h-3.5"
@@ -426,9 +417,13 @@ const unlocking = ref(false);
 const justUnlocked = ref(false);
 const letterLang = ref<"ja" | "zh" | "en">("ja");
 
+// 🔥 新增：邮箱领取相关状态
+const email = ref("");
+const isEmailLoading = ref(false);
+const emailError = ref("");
+
 let userInputCache: any = null;
 
-// 🌍 UI 文案字典
 const UI = {
   ja: {
     loadingTitle: "平行宇宙から手紙を受信中...",
@@ -570,12 +565,9 @@ const UI = {
 } as const;
 
 const ui = computed(() => UI[letterLang.value]);
-
 const stripeSessionId = ref<string | null>(null);
-
 const copied = ref(false);
 
-// 🖼️ 把 {{img1}}/{{img2}} 切成「文本段 / 图片」数组，避免 v-html 注入
 const blockBParts = computed(() => {
   if (!blockBContent.value) return [];
   return blockBContent.value
@@ -603,7 +595,6 @@ onMounted(async () => {
     const data = await $fetch<any>(`/api/result?id=${id}`);
     blockAContent.value = data.block_a || ui.value.empty;
     userInputCache = data.user_input;
-    // 🌍 从后端返回的 lang 设置 UI 语言
     if (
       data.user_input?.lang &&
       ["ja", "zh", "en"].includes(data.user_input.lang)
@@ -611,7 +602,6 @@ onMounted(async () => {
       letterLang.value = data.user_input.lang;
     }
     if (route.query.paid === "true" && route.query.session_id) {
-      // ✅ 先向后端验证这笔支付是真的
       await $fetch("/api/verify-payment", {
         query: {
           session_id: route.query.session_id as string,
@@ -639,7 +629,7 @@ const handlePayment = async () => {
       { method: "POST", body: { simulationId: id } },
     );
     if (url && sessionId) {
-      stripeSessionId.value = sessionId; // ✅ 保存
+      stripeSessionId.value = sessionId;
       window.location.href = url;
     } else {
       alert(ui.value.payLinkError);
@@ -649,6 +639,34 @@ const handlePayment = async () => {
     console.error("Payment error:", err);
     alert(ui.value.payError);
     isPaying.value = false;
+  }
+};
+
+// 🔥 新增：邮箱领取逻辑
+const handleEmailUnlock = async () => {
+  if (!email.value) return;
+  isEmailLoading.value = true;
+  emailError.value = "";
+  try {
+    const res = await $fetch<any>("/api/generate", {
+      method: "POST",
+      body: { ...userInputCache, type: "free", id, email: email.value },
+    });
+    if (res.content) {
+      blockBContent.value = res.content;
+      isPaid.value = true; // 视觉上切换为已解锁状态
+      justUnlocked.value = true;
+      setTimeout(() => (justUnlocked.value = false), 3000);
+    }
+  } catch (err: any) {
+    if (err.statusCode === 409) {
+      emailError.value =
+        err.statusMessage || "该邮箱今天已领取过，明天再来哦！";
+    } else {
+      emailError.value = "领取失败，请稍后再试";
+    }
+  } finally {
+    isEmailLoading.value = false;
   }
 };
 
@@ -672,7 +690,6 @@ const unlockBlockB = async () => {
 
 const shareResult = async () => {
   const url = window.location.href;
-
   const shareData = {
     title: ui.value.shareTitle,
     text: ui.value.shareText,
@@ -694,7 +711,6 @@ const copyLink = async () => {
   try {
     await navigator.clipboard.writeText(url);
   } catch {
-    // 兜底：老浏览器 / 权限问题
     const ta = document.createElement("textarea");
     ta.value = url;
     document.body.appendChild(ta);

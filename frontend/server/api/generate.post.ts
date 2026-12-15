@@ -4,7 +4,6 @@ import { blockAPrompt } from "../prompts/blockA";
 import { blockBPrompt } from "../prompts/blockB";
 
 // 🔥 DeepSeek 调用函数
-// 🔧 改动①：函数签名加 model 参数，不再写死
 async function callDeepSeek(messages: any[], maxTokens: number, model: string) {
   const res = await fetch("https://api.deepseek.com/chat/completions", {
     method: "POST",
@@ -13,12 +12,12 @@ async function callDeepSeek(messages: any[], maxTokens: number, model: string) {
       Authorization: `Bearer ${process.env.DEEPSEEK_API_KEY}`,
     },
     body: JSON.stringify({
-      model, // 🔧 改动①：用传进来的 model
+      model,
       messages,
       temperature: 0.8,
       max_tokens: maxTokens,
       stream: false,
-      enable_thinking: false,
+      enable_thinking: false, // 🔥 强制关闭思考模式，确保 content 有值
     }),
   });
 
@@ -33,35 +32,40 @@ async function callDeepSeek(messages: any[], maxTokens: number, model: string) {
 
 export default defineEventHandler(async (event) => {
   const body = await readBody(event);
-  const { regret, currentStatus, mbti, wuxing, type = "free", id } = body;
+  // 🔥 改动①：解构出 email
+  const {
+    regret,
+    currentStatus,
+    mbti,
+    wuxing,
+    type = "free",
+    id,
+    email,
+  } = body;
 
-  // 🛡️ 后端字数拦截（防止恶意刷 Token）
-  if (regret && regret.length > 1000) {
+  // 🛡️ 后端字数拦截
+  if (regret && regret.length > 1000)
     throw createError({
       statusCode: 400,
       statusMessage: "Regret content too long",
     });
-  }
-  if (currentStatus && currentStatus.length > 1000) {
+  if (currentStatus && currentStatus.length > 1000)
     throw createError({
       statusCode: 400,
       statusMessage: "Status content too long",
     });
-  }
-  if (wuxing && wuxing.length > 50) {
+  if (wuxing && wuxing.length > 50)
     throw createError({
       statusCode: 400,
       statusMessage: "Wuxing content too long",
     });
-  }
-  if (!regret || !currentStatus || !mbti) {
+  if (!regret || !currentStatus || !mbti)
     throw createError({
       statusCode: 400,
       statusMessage: "Missing required fields",
     });
-  }
 
-  // 🌍 语言检测函数
+  // 🌍 语言检测
   function detectLanguage(text: string): "ja" | "zh" | "en" {
     if (/[\u3040-\u30FF]/.test(text)) return "ja";
     if (/[\u4E00-\u9FFF]/.test(text)) return "zh";
@@ -79,7 +83,7 @@ export default defineEventHandler(async (event) => {
     lang = detectLanguage(userInput);
   }
 
-  // 🚨 危机关键词硬拦截（中日英三语）
+  // 🚨 危机关键词拦截
   const CRISIS_KEYWORDS = [
     "死にたい",
     "消えたい",
@@ -98,14 +102,13 @@ export default defineEventHandler(async (event) => {
     "end my life",
     "want to die",
   ];
-
   if (
     CRISIS_KEYWORDS.some((keyword) => userInput.toLowerCase().includes(keyword))
   ) {
     const crisisMessages = {
-      ja: "あなたのその重さを、一人にさせたくありません。今すぐ誰かに話したくてたまらないなら、よりそいホットライン（0120-279-338・24時間・無料）へ。あなたの言葉を、ただ静かに聞いてくれる場所です。",
-      zh: "你现在的感受很重要，请不要独自承受。如果你在中国，可以拨打希望 24 小时热线：400-161-9995（24 小时免费）。你的话，有人愿意静静听。",
-      en: "You don't have to carry this alone. If you're in the US, please call or text 988 (Suicide & Crisis Lifeline, 24/7, free). Someone is ready to listen.",
+      ja: "あなたのその重さを、一人にさせたくありません。今すぐ誰かに話したくてたまらないなら、よりそいホットライン（0120-279-338・24時間・無料）へ。",
+      zh: "你现在的感受很重要，请不要独自承受。如果你在中国，可以拨打希望 24 小时热线：400-161-9995（24 小时免费）。",
+      en: "You don't have to carry this alone. If you're in the US, please call or text 988.",
     };
     return {
       id: "crisis",
@@ -119,17 +122,40 @@ export default defineEventHandler(async (event) => {
     process.env.SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
   );
-
   const ip = getRequestIP(event, { xForwardedFor: true }) || "unknown";
-
-  // 🔥 IP 分流依据
-  // 🔥 改动：只要是中国 IP，或者用户选了"中文"，都走 DeepSeek
   const headers = getRequestHeaders(event);
   const country = headers["cf-ipcountry"] || "US";
-  const isChinaUser = country === "CN" || lang === "zh"; //
+  const isChinaUser = country === "CN" || lang === "zh";
 
-  // 🛡️ IP 限流（只限制免费请求，付费用户绝不拦截）
-  if (!isPaid) {
+  // 🔥 改动②：核心判断！只有真付费 或者 (大陆用户且填了邮箱) 才生成 Block B
+  const generateBlockB = isPaid || (isChinaUser && !!email);
+
+  // 🔥 改动③：邮箱去重检查 (同一个邮箱，每天只能领一次 Block B)
+  if (isChinaUser && email && !isPaid) {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayStartISO = todayStart.toISOString();
+
+    const { data: claimedToday, error: claimErr } = await supabase
+      .from("simulations")
+      .select("id")
+      .eq("email", email)
+      .not("block_b", "is", null)
+      .gte("created_at", todayStartISO) // 🔥 只查今天的记录
+      .maybeSingle();
+
+    if (claimErr) console.error("Email dedup check error:", claimErr);
+
+    if (claimedToday) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: "该邮箱今天已领取过免费续篇，明天再来哦！",
+      });
+    }
+  }
+
+  // 🛡️ IP 限流（只限制纯免费请求，付费和带邮箱领 B 的绝不拦截）
+  if (!isPaid && !(isChinaUser && email)) {
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { count, error: countError } = await supabase
       .from("simulations")
@@ -142,16 +168,15 @@ export default defineEventHandler(async (event) => {
     } else if (count && count > 0) {
       throw createError({
         statusCode: 429,
-        statusMessage:
-          "本日の無料推演回数は終了しました。明日再度お試し頂くか、完整版のロックを解除してください。",
+        statusMessage: "本日の無料推演回数は終了しました。",
       });
     }
   }
 
-  // 1. 记录 ID
+  // 1. 记录 ID (如果是领 Block B，复用之前的 id；否则新建)
   let recordId: string;
-  if (isPaid && id) {
-    recordId = id;
+  if (generateBlockB && id) {
+    recordId = id; // 🔥 领 B 时，更新同一条记录
   } else {
     const { data: record, error: insertError } = await supabase
       .from("simulations")
@@ -164,15 +189,14 @@ export default defineEventHandler(async (event) => {
       ])
       .select()
       .single();
-
     if (insertError)
       throw createError({ statusCode: 500, statusMessage: "DB Error" });
     recordId = record.id;
   }
 
-  // 2. 调用 AI
-  const prompt = isPaid ? blockBPrompt : blockAPrompt;
-  const maxTokens = isPaid ? 3072 : 1024;
+  // 2. 调用 AI (根据 generateBlockB 决定 Prompt 和 Token)
+  const prompt = generateBlockB ? blockBPrompt : blockAPrompt;
+  const maxTokens = generateBlockB ? 3072 : 1024;
 
   const langInstruction = {
     ja: "【出力言語：日本語】必ず日本語で手紙を書いてください。",
@@ -198,19 +222,16 @@ ${prompt}
   let generatedText = "";
 
   try {
-    // 🔥 IP 分流：中国走 DeepSeek，海外走 Claude
+    // 🔥 IP 分流
     if (isChinaUser) {
-      console.log(`[CN User] Using DeepSeek for IP: ${country}`);
-
+      console.log(
+        `[CN User] Using DeepSeek. unlockB=${generateBlockB}, email=${email || "none"}`,
+      );
       const messages = [{ role: "user", content: userMessage }];
-
-      // 🔧 改动②：按免费/付费选 DeepSeek 模型
-      const dsModel = isPaid ? "deepseek-flash" : "deepseek-flash";
-      console.log(`[CN User] model = ${dsModel}`);
+      const dsModel = "deepseek-flash";
       generatedText = await callDeepSeek(messages, maxTokens, dsModel);
     } else {
-      console.log(`[Global User] Using Claude for IP: ${country}`);
-
+      console.log(`[Global User] Using Claude`);
       const anthropic = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
         maxRetries: 3,
@@ -219,9 +240,7 @@ ${prompt}
           "anthropic-workspace-id": process.env.ANTHROPIC_WORKSPACE_ID,
         },
       });
-
       const model = isPaid ? "claude-sonnet-5-5" : "claude-haiku-5-5";
-
       const message = await anthropic.messages.create({
         model,
         max_tokens: maxTokens,
@@ -230,38 +249,36 @@ ${prompt}
           : { type: "disabled" }) as any,
         messages: [{ role: "user", content: userMessage }],
       });
-
-      console.log("=== AI 返回块数量 ===", message.content.length);
-      message.content.forEach((block, i) => {
-        console.log(`块 ${i}: type=${block.type}`);
-      });
-
       const textBlocks = message.content
-        .filter((block) => block.type === "text")
-        .map((block) => (block as any).text)
+        .filter((b) => b.type === "text")
+        .map((b) => (b as any).text)
         .filter(Boolean);
-
       generatedText =
         textBlocks.length > 0
           ? textBlocks.join("\n\n")
-          : "平行宇宙の電波が弱いようです。少し時間をおいてもう一度お試しください...";
+          : "平行宇宙の電波が弱いようです...";
     }
 
     console.log("✅ 提取文本长度:", generatedText.length);
 
-    // 3. 更新数据库
-    const updateData: any = { status: isPaid ? "paid" : "free_generated" };
-    if (isPaid) {
-      updateData.block_b = generatedText;
-      if (body.stripeSessionId) {
+    // 3. 更新数据库 (🔥 关键：只改这里，Block A 逻辑完全不动)
+    const updateData: any = {
+      status: generateBlockB ? "paid" : "free_generated",
+    };
+
+    if (generateBlockB) {
+      updateData.block_b = generatedText; // 🔥 写 Block B
+      if (isChinaUser && email) {
+        updateData.email = email; // 🔥 存邮箱
+      }
+      if (isPaid && body.stripeSessionId) {
         updateData.stripe_session_id = body.stripeSessionId;
       }
     } else {
-      updateData.block_a = generatedText;
+      updateData.block_a = generatedText; // 🔥 写 Block A (原封不动)
     }
 
     await supabase.from("simulations").update(updateData).eq("id", recordId);
-
     return { id: recordId, content: generatedText, lang };
   } catch (aiError: any) {
     console.error("AI Error:", aiError);
