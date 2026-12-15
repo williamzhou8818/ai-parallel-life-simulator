@@ -12,7 +12,9 @@
         <p class="text-xl text-amber-400/80 font-serif">
           {{ ui.loadingTitle }}
         </p>
-        <p class="text-sm text-gray-500 mt-2">{{ ui.loadingDesc }}</p>
+        <p class="text-sm text-gray-500 mt-2">
+          {{ ui.loadingDesc }}
+        </p>
       </div>
 
       <!-- 2. 内容 -->
@@ -189,7 +191,7 @@
               {{ ui.paywallDesc }}
             </p>
 
-            <!-- 🔥 新增：大陆用户邮箱领取区 (仅中文显示) -->
+            <!-- 🔥 同胞福利邮箱领取区 (仅中文显示) -->
             <div
               v-if="letterLang === 'zh'"
               class="w-full max-w-md mb-6 space-y-4"
@@ -197,9 +199,7 @@
               <div
                 class="bg-amber-400/10 border border-amber-400/30 rounded-xl p-5 text-center"
               >
-                <p class="text-amber-400 font-bold text-sm mb-2">
-                  🎁 大陆用户专属福利
-                </p>
+                <p class="text-amber-400 font-bold text-sm mb-2">🎁 同胞福利</p>
                 <p class="text-xs text-gray-400 mb-3">
                   填写邮箱，即可免费领取完整续篇（每天限一次）
                 </p>
@@ -227,7 +227,6 @@
                   {{ emailError }}
                 </p>
               </div>
-              <p class="text-xs text-gray-500">— 或使用其他支付方式 —</p>
             </div>
 
             <!-- 价值清单 -->
@@ -307,38 +306,21 @@
               </ul>
             </div>
 
-            <!-- CTA (Stripe) -->
-            <button
-              @click="handlePayment"
-              :disabled="isPaying"
-              class="group relative w-full max-w-md px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_0_24px_rgba(245,158,11,0.45)] hover:shadow-[0_0_36px_rgba(245,158,11,0.7)] hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait transition-all duration-300 flex items-center justify-center gap-2 overflow-hidden"
-            >
-              <span
-                v-if="isPaying"
-                class="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
-              ></span>
-              <span v-else class="text-lg tracking-wide">{{ ui.cta }}</span>
-              <svg
-                v-if="!isPaying"
-                class="w-5 h-5 group-hover:translate-x-1 transition-transform"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
+            <!-- CTA (Stripe) - 非中文用户才显示 -->
+            <div v-if="letterLang !== 'zh'" class="w-full max-w-md">
+              <button
+                @click="handlePayment"
+                :disabled="isPaying"
+                class="group relative w-full px-8 py-4 rounded-full font-bold text-gray-900 bg-gradient-to-r from-amber-400 to-amber-500 shadow-[0_0_24px_rgba(245,158,11,0.45)] hover:shadow-[0_0_36px_rgba(245,158,11,0.7)] hover:brightness-110 active:scale-[0.98] disabled:opacity-60 disabled:cursor-wait transition-all duration-300 flex items-center justify-center gap-2 overflow-hidden"
               >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2.5"
-                  d="M14 5l7 7m0 0l-7 7m7-7H3"
-                />
-              </svg>
-            </button>
-
-            <div class="mt-4 flex flex-col items-center gap-1.5">
-              <p class="text-xs text-gray-500">{{ ui.trustLine1 }}</p>
-              <p class="text-xs text-gray-600 flex items-center gap-1.5">
+                <span
+                  v-if="isPaying"
+                  class="w-5 h-5 border-2 border-gray-900 border-t-transparent rounded-full animate-spin"
+                ></span>
+                <span v-else class="text-lg tracking-wide">{{ ui.cta }}</span>
                 <svg
-                  class="w-3.5 h-3.5"
+                  v-if="!isPaying"
+                  class="w-5 h-5 group-hover:translate-x-1 transition-transform"
                   fill="none"
                   stroke="currentColor"
                   viewBox="0 0 24 24"
@@ -346,12 +328,31 @@
                   <path
                     stroke-linecap="round"
                     stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    stroke-width="2.5"
+                    d="M14 5l7 7m0 0l-7 7m7-7H3"
                   />
                 </svg>
-                {{ ui.trustLine2 }}
-              </p>
+              </button>
+
+              <div class="mt-4 flex flex-col items-center gap-1.5">
+                <p class="text-xs text-gray-500">{{ ui.trustLine1 }}</p>
+                <p class="text-xs text-gray-600 flex items-center gap-1.5">
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+                    />
+                  </svg>
+                  {{ ui.trustLine2 }}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -417,7 +418,7 @@ const unlocking = ref(false);
 const justUnlocked = ref(false);
 const letterLang = ref<"ja" | "zh" | "en">("ja");
 
-// 🔥 新增：邮箱领取相关状态
+// 🔥 邮箱领取相关状态
 const email = ref("");
 const isEmailLoading = ref(false);
 const emailError = ref("");
@@ -642,7 +643,7 @@ const handlePayment = async () => {
   }
 };
 
-// 🔥 新增：邮箱领取逻辑
+// 🔥 邮箱领取逻辑
 const handleEmailUnlock = async () => {
   if (!email.value) return;
   isEmailLoading.value = true;
@@ -654,7 +655,7 @@ const handleEmailUnlock = async () => {
     });
     if (res.content) {
       blockBContent.value = res.content;
-      isPaid.value = true; // 视觉上切换为已解锁状态
+      isPaid.value = true;
       justUnlocked.value = true;
       setTimeout(() => (justUnlocked.value = false), 3000);
     }
