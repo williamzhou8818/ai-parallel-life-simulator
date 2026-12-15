@@ -26,5 +26,14 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: "Record not found" });
   }
 
-  return data;
+  // 🔥 新增：判断是否大陆 IP
+  const headers = getRequestHeaders(event);
+  const country = headers["cf-ipcountry"] || "US";
+  const is_china_ip = country === "CN";
+
+  // 🔥 返回数据 + IP 标记
+  return {
+    ...data,
+    is_china_ip,
+  };
 });

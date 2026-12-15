@@ -191,9 +191,9 @@
               {{ ui.paywallDesc }}
             </p>
 
-            <!-- 🔥 同胞福利邮箱领取区 (仅中文显示) -->
+            <!-- 🔥 同胞福利邮箱领取区 (中文用户 或 大陆IP 显示) -->
             <div
-              v-if="letterLang === 'zh'"
+              v-if="letterLang === 'zh' || isChinaIp"
               class="w-full max-w-md mb-6 space-y-4"
             >
               <div
@@ -306,8 +306,11 @@
               </ul>
             </div>
 
-            <!-- CTA (Stripe) - 非中文用户才显示 -->
-            <div v-if="letterLang !== 'zh'" class="w-full max-w-md">
+            <!-- CTA (Stripe) - 非中文 且 非大陆IP 才显示 -->
+            <div
+              v-if="letterLang !== 'zh' && !isChinaIp"
+              class="w-full max-w-md"
+            >
               <button
                 @click="handlePayment"
                 :disabled="isPaying"
@@ -417,6 +420,7 @@ const isPaying = ref(false);
 const unlocking = ref(false);
 const justUnlocked = ref(false);
 const letterLang = ref<"ja" | "zh" | "en">("ja");
+const isChinaIp = ref(false); // 🔥 新增：大陆 IP 标记
 
 // 🔥 邮箱领取相关状态
 const email = ref("");
@@ -596,6 +600,7 @@ onMounted(async () => {
     const data = await $fetch<any>(`/api/result?id=${id}`);
     blockAContent.value = data.block_a || ui.value.empty;
     userInputCache = data.user_input;
+    isChinaIp.value = data.is_china_ip || false; // 🔥 新增：接收大陆 IP 标记
     if (
       data.user_input?.lang &&
       ["ja", "zh", "en"].includes(data.user_input.lang)
