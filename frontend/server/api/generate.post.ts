@@ -122,9 +122,10 @@ export default defineEventHandler(async (event) => {
   const ip = getRequestIP(event, { xForwardedFor: true }) || "unknown";
 
   // 🔥 IP 分流依据
+  // 🔥 改动：只要是中国 IP，或者用户选了"中文"，都走 DeepSeek
   const headers = getRequestHeaders(event);
   const country = headers["cf-ipcountry"] || "US";
-  const isChinaUser = country === "CN";
+  const isChinaUser = country === "CN" || lang === "zh"; //
 
   // 🛡️ IP 限流（只限制免费请求，付费用户绝不拦截）
   if (!isPaid) {
@@ -203,7 +204,7 @@ ${prompt}
       const messages = [{ role: "user", content: userMessage }];
 
       // 🔧 改动②：按免费/付费选 DeepSeek 模型
-      const dsModel = isPaid ? "deepseek-v4-pro" : "deepseek-flash";
+      const dsModel = isPaid ? "deepseek-flash" : "deepseek-flash";
       console.log(`[CN User] model = ${dsModel}`);
       generatedText = await callDeepSeek(messages, maxTokens, dsModel);
     } else {
