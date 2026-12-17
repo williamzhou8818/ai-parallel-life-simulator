@@ -64,7 +64,19 @@ export default defineEventHandler(async (event) => {
       statusCode: 400,
       statusMessage: "Missing required fields",
     });
-
+  // 🛡️ 输入质量校验（挡机器人/手滑：真人不会只填"1"或"40"）
+  if (regret.trim().length < 5) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "内容太短啦，请多写几句你的故事～",
+    });
+  }
+  if (currentStatus.trim().length < 5) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: "内容太短啦，请多写几句你的现状～",
+    });
+  }
   // 🌍 语言检测
   function detectLanguage(text: string): "ja" | "zh" | "en" {
     if (/[\u3040-\u30FF]/.test(text)) return "ja";
