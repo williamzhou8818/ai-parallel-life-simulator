@@ -142,6 +142,21 @@ export default defineEventHandler(async (event) => {
   // 🔥 改动②：核心判断！只有真付费 或者 (大陆用户且填了邮箱) 才生成 Block B
   const generateBlockB = isPaid || (isChinaUser && !!email);
 
+  // 🔗 新增①：这条记录已经生成过 Block B，直接返回，不再重复生成
+  // （省钱；用户刷新页面时信的内容也不会变）
+  // 注意：测试 Block B 的 prompt 时，同一个 id 只会生成一次。
+  // 想重新生成，请新做一封 Block A（得到新 id），或在 Supabase 里把这条记录的 block_b 清空。
+  if (generateBlockB && id) {
+    const { data: existing } = await supabase
+      .from("simulations")
+      .select("block_b")
+      .eq("id", id)
+      .maybeSingle();
+    if (existing?.block_b) {
+      return { id, content: existing.block_b, lang };
+    }
+  }
+
   // 🔥 改动③：邮箱去重检查 (同一个邮箱，每天只能领一次 Block B)
   if (isChinaUser && email && !isPaid) {
     const todayStart = new Date();
@@ -206,6 +221,17 @@ export default defineEventHandler(async (event) => {
     recordId = record.id;
   }
 
+  // 🔗 新增②：生成 Block B 时，取出这条记录已有的 Block A，作为"前の手紙"传给 B
+  let previousLetter = "";
+  if (generateBlockB && id) {
+    const { data: prev } = await supabase
+      .from("simulations")
+      .select("block_a")
+      .eq("id", id)
+      .maybeSingle();
+    previousLetter = prev?.block_a || "";
+  }
+
   // 2. 调用 AI (根据 generateBlockB 决定 Prompt 和 Token)
   const prompt = generateBlockB ? blockBPrompt : blockAPrompt;
   const maxTokens = generateBlockB ? 3072 : 1024;
@@ -215,6 +241,11 @@ export default defineEventHandler(async (event) => {
     zh: "【输出语言：中文】请用中文写这封信，不要翻译腔，像炉边老人讲故事一样自然温暖。",
     en: "【Output language: English】Write this letter in English, in a warm storyteller voice.",
   }[lang];
+
+  // 🔗 新增③：【前の手紙】必须放在消息的最末尾（blockB.ts 里是这样约定的）
+  const previousLetterSection = previousLetter
+    ? `\n【前の手紙】\n${previousLetter}\n`
+    : "";
 
   const userMessage = `${langInstruction}
 
@@ -229,7 +260,7 @@ export default defineEventHandler(async (event) => {
 
 【システム指示】
 ${prompt}
-`;
+${previousLetterSection}`;
 
   let generatedText = "";
 
@@ -237,13 +268,13 @@ ${prompt}
     // 🔥 IP 分流
     if (isChinaUser) {
       console.log(
-        `[CN User] Using DeepSeek. unlockB=${generateBlockB}, email=${email || "none"}`,
+        `[CN User] Using DeepSeek. unlockB=${generateBlockB}, email=${email || "none"}, hasA=${!!previousLetter}`,
       );
       const messages = [{ role: "user", content: userMessage }];
       const dsModel = "deepseek-chat";
       generatedText = await callDeepSeek(messages, maxTokens, dsModel);
     } else {
-      console.log(`[Global User] Using Claude`);
+      console.log(`[Global User] Using Claude. hasA=${!!previousLetter}`);
       const anthropic = new Anthropic({
         apiKey: process.env.ANTHROPIC_API_KEY,
         maxRetries: 3,
