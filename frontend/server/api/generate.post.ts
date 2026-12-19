@@ -192,7 +192,7 @@ export default defineEventHandler(async (event) => {
       .in("status", ["free_generated", "pending"]);
     if (countError) {
       console.error("Rate limit check error:", countError);
-    } else if (count && count > 0) {
+    } else if (count && count > 2) {
       throw createError({
         statusCode: 429,
         statusMessage: "本日の無料推演回数は終了しました。",
